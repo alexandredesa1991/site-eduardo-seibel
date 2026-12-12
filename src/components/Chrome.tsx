@@ -12,51 +12,19 @@ function go(e: MouseEvent<HTMLAnchorElement>, then?: () => void) {
 }
 
 /**
- * Geometric architectural monogram "SE" inspired by Seibel Engenharia's structural mark.
- * Precision square geometry in currentColor with brushed brass drafting accent.
+ * Official Seibel Engenharia curved geometric "SE" monogram mark.
  */
 export function SeibelMonogram({className = 'size-8'}: {className?: string}) {
   return (
-    <svg
-      viewBox="0 0 40 40"
-      fill="none"
+    <img
+      src="./media/logo-seibel-mark-brass.webp"
+      alt=""
       aria-hidden="true"
-      className={className}
-    >
-      {/* Structural outer corner frame */}
-      <path
-        d="M3 11V3h8M29 3h8v8M37 29v8h-8M11 37H3v-8"
-        stroke="var(--color-brass)"
-        strokeWidth="1.5"
-        strokeOpacity="0.85"
-      />
-      {/* Subtle architectural axis hairline */}
-      <rect
-        x="5.5"
-        y="5.5"
-        width="29"
-        height="29"
-        stroke="currentColor"
-        strokeOpacity="0.16"
-        strokeWidth="1"
-      />
-      {/* Engineered geometric "S" */}
-      <path
-        d="M19 12.5h-7.5v7h6.5v8H11"
-        stroke="currentColor"
-        strokeWidth="2.15"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-      {/* Engineered geometric "E" */}
-      <path
-        d="M29 12.5h-6.8v15H29M22.2 20h5.4"
-        stroke="var(--color-brass)"
-        strokeWidth="2.15"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-    </svg>
+      width={512}
+      height={512}
+      decoding="async"
+      className={`object-contain ${className}`}
+    />
   );
 }
 
@@ -98,21 +66,28 @@ export function Header() {
         data-scrolled="false"
         className="border-b border-transparent bg-transparent transition-[background-color,border-color,backdrop-filter] duration-300 data-[scrolled=true]:border-white/10 data-[scrolled=true]:bg-void/85 data-[scrolled=true]:backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6 md:px-[4vw] md:py-4">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3 sm:px-6 md:px-[4vw] md:py-3.5">
           <a
             href="#top"
             onClick={(e) => go(e, () => setOpen(false))}
-            className="group flex items-center gap-3"
+            className="group flex items-center gap-3.5"
             aria-label={`${professional.brandName} — voltar ao topo`}
           >
-            <SeibelMonogram className="size-8 shrink-0 text-white transition-transform duration-300 group-hover:scale-105 md:size-9" />
-            <span className="flex flex-col leading-none">
-              <span className="font-display text-[0.75rem] tracking-[0.22em] text-white uppercase sm:text-[0.8125rem]">
-                {professional.wordmark}
-              </span>
-              <span className="mt-1 hidden font-mono text-[0.625rem] tracking-[0.16em] text-dust uppercase sm:block">
-                {professional.crea}
-              </span>
+            <img
+              src="./media/logo-seibel-horizontal.webp"
+              alt="Seibel Engenharia — Projetos e Consultoria"
+              width={960}
+              height={254}
+              decoding="async"
+              fetchPriority="high"
+              className="h-8 w-auto object-contain transition-opacity duration-300 group-hover:opacity-90 sm:h-9 md:h-10"
+            />
+            <span
+              aria-hidden="true"
+              className="hidden h-6 w-px bg-white/15 xl:block"
+            />
+            <span className="hidden font-mono text-[0.625rem] tracking-[0.16em] text-dust uppercase xl:block">
+              {professional.crea}
             </span>
           </a>
 
@@ -226,18 +201,21 @@ export function Footer() {
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 md:px-[4vw]">
         {/* Architectural metadata strip */}
         <div className="flex flex-col gap-6 pb-10 md:flex-row md:items-end md:justify-between">
-          <div className="flex items-start gap-3.5">
-            <SeibelMonogram className="mt-0.5 size-9 shrink-0 text-white" />
-            <div>
-              <p className="font-display text-[0.875rem] tracking-[0.18em] text-white uppercase">
-                {professional.brandName}
-              </p>
-              <p className="mt-1 font-mono text-label text-dust uppercase">
-                {professional.shortName} · {professional.crea}
-              </p>
-              <p className="mt-1.5 text-[0.875rem] text-regolith/80">{professional.address}</p>
-              <p className="mt-0.5 text-[0.8125rem] text-dust">{professional.regionCoverage}</p>
-            </div>
+          <div>
+            <img
+              src="./media/logo-seibel-horizontal.webp"
+              alt="Seibel Engenharia — Projetos e Consultoria"
+              width={960}
+              height={254}
+              loading="lazy"
+              decoding="async"
+              className="h-10 w-auto object-contain sm:h-11"
+            />
+            <p className="mt-3 font-mono text-label text-dust uppercase">
+              {professional.shortName} · {professional.crea}
+            </p>
+            <p className="mt-1.5 text-[0.875rem] text-regolith/80">{professional.address}</p>
+            <p className="mt-0.5 text-[0.8125rem] text-dust">{professional.regionCoverage}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-7 gap-y-3 font-mono text-label text-regolith/70 uppercase">
