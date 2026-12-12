@@ -321,10 +321,9 @@ export const about = {
     {label: 'Especialidades', value: 'Residencial, Comercial & Reformas'},
   ],
   portrait: {
-    // Substituir por foto de estúdio do Eng. Eduardo Seibel em public/media/ (ver docs/prompts-fotos.md).
-    src: './media/eduardo-placeholder.svg',
-    alt: 'Seibel Engenharia — Engenheiro Civil Eduardo Seibel, CREA-ES 053434/D',
-    isPlaceholder: true,
+    src: './media/eduardo-seibel-sobre.webp',
+    alt: 'Engenheiro Civil Eduardo Seibel analisando planta técnica da Seibel Engenharia',
+    isPlaceholder: false,
     note: 'Eng. Civil Eduardo Seibel · CREA-ES 053434/D · Nova Venécia - ES',
   },
   testimonials: [
