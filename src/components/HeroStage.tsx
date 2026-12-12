@@ -1,36 +1,33 @@
 import {useEffect, useRef, type MouseEvent} from 'react';
 import {hero} from '../content';
 import {useReducedMotion} from '../hooks/useReducedMotion';
-import {clamp, easeOutCubic, lerp, pinProgress, range} from '../lib/math';
+import {clamp, smoothstep, easeOutCubic, lerp, pinProgress, range} from '../lib/math';
 import {onFrame, scrollToHash} from '../lib/scroll';
 
 /**
- * Architectural Blueprint → Structure Parallax Stage (420svh).
+ * Architectural Construction Reveal Stage (310svh).
  *
- * Four layers cut from the same architectural viewport composition, stacked and pinned,
- * each moving at its own depth rate under a single rAF loop (zero mid-scroll React state):
+ * Three pixel-locked visual states of the exact same residence share one camera transform
+ * inside a single rAF loop (zero mid-scroll React state):
  *
- *   p = 0.00      FIRST PAINT: Headline, subtitle, CTAs, HUD, and architectural
- *                 blueprint/residence visual are immediately visible & legible (no curtain).
- *   0.14 – 0.38   Hero copy block lifts away cleanly so the layered structure commands the frame.
- *   0.00 – 0.65   Blueprint recedes, concrete residence resolves forward, luminous structural
- *                 wireframe shifts in crisp parallax depth, and the right-hand brass arc
- *                 progresses from 01 PROJETO → 02 ESTRUTURA → 03 OBRA.
- *   0.70 – 1.00   Foreground structural beams climb with their solid #07101A apron,
- *                 handing off seamlessly to the next section with zero seam.
+ *   p = 0.00         FIRST PAINT — 01 TERRENO & PROJETO:
+ *                    Demarcated topographic lot + luminous architectural CAD blueprint wireframe,
+ *                    paired with the headline "Somos construção e movimento." and CTAs.
+ *   p = 0.14 – 0.50  SWEEP 1 — 02 ESTRUTURA & OBRA:
+ *                    A luminous vertical brass drafting scanline sweeps 0% → 100% across the frame,
+ *                    solidifying the blueprint wireframe into raw unfinished reinforced concrete
+ *                    while Stage 02 narrative card enters on the left.
+ *   p = 0.52 – 0.86  SWEEP 2 — 03 OBRA PRONTA:
+ *                    A second luminous brass scanline sweeps 0% → 100%, lighting up the dark raw
+ *                    concrete shell into the warm dusk-lit finished luxury residence while Stage 03
+ *                    narrative card enters with a direct quote CTA.
+ *   p = 0.88 – 1.00  CLEAN HANDOFF:
+ *                    Smooth fade into solid #07101A void directly into the ProjectsReel.
  */
 
-const STAGE_VH = 420;
+const STAGE_VH = 310;
 
-type LayerName = 'bg-blueprint' | 'residence-concrete' | 'structure-wireframe' | 'foreground-beams';
-const ORDER: LayerName[] = [
-  'bg-blueprint',
-  'residence-concrete',
-  'structure-wireframe',
-  'foreground-beams',
-];
-
-const FIT = 'absolute inset-0 size-full object-cover object-[62%_50%] md:object-center';
+const FIT = 'absolute inset-0 size-full object-cover object-[62%_52%] md:object-center';
 
 type Mote = {x: number; y: number; r: number; s: number; a: number; brass: boolean};
 
@@ -43,12 +40,22 @@ function handleAnchor(e: MouseEvent<HTMLAnchorElement>) {
 
 export function HeroStage() {
   const rootRef = useRef<HTMLElement>(null);
-  const layerRefs = useRef<Partial<Record<LayerName, HTMLDivElement>>>({});
+  const cameraRef = useRef<HTMLDivElement>(null);
+  const stage2LayerRef = useRef<HTMLDivElement>(null);
+  const stage3LayerRef = useRef<HTMLDivElement>(null);
+  const scan1Ref = useRef<HTMLDivElement>(null);
+  const scan2Ref = useRef<HTMLDivElement>(null);
+  const exitCurtainRef = useRef<HTMLDivElement>(null);
   const dustRef = useRef<HTMLCanvasElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
+  const card2Ref = useRef<HTMLDivElement>(null);
+  const card3Ref = useRef<HTMLDivElement>(null);
+  const card2BarRef = useRef<HTMLSpanElement>(null);
+  const card3BarRef = useRef<HTMLSpanElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const elevRef = useRef<HTMLSpanElement>(null);
+  const pctRef = useRef<HTMLSpanElement>(null);
   const phaseLabelRef = useRef<HTMLSpanElement>(null);
   const arcTrackRef = useRef<SVGPathElement>(null);
   const arcDotRef = useRef<SVGCircleElement>(null);
@@ -58,7 +65,7 @@ export function HeroStage() {
   const reducedRef = useRef(reduced);
   reducedRef.current = reduced;
 
-  // Resize golden dust canvas cleanly on viewport changes.
+  // Resize subtle golden dust canvas cleanly on viewport changes.
   useEffect(() => {
     const c = dustRef.current;
     if (!c) return;
@@ -79,81 +86,128 @@ export function HeroStage() {
 
     let seed = 37;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const motes: Mote[] = Array.from({length: 72}, () => ({
+    const motes: Mote[] = Array.from({length: 56}, () => ({
       x: rand(),
       y: rand(),
-      r: 0.5 + rand() * 1.4,
-      s: 0.25 + rand() * 0.75,
-      a: 0.14 + rand() * 0.34,
-      brass: rand() > 0.38,
+      r: 0.5 + rand() * 1.35,
+      s: 0.25 + rand() * 0.7,
+      a: 0.12 + rand() * 0.3,
+      brass: rand() > 0.35,
     }));
 
     let lastP = -1;
     let lastTime = 0;
     let activeStageIndex = -1;
 
-    const setLayer = (name: LayerName, yVh: number, scale = 1, opacity = 1, xPx = 0) => {
-      const el = layerRefs.current[name];
-      if (!el) return;
-      el.style.transform = `translate3d(${xPx}px, ${yVh}vh, 0) scale(${scale})`;
-      el.style.opacity = String(opacity);
-    };
-
     const applyProgress = (p: number) => {
-      const mid = easeOutCubic(range(p, 0, 0.62));
-      const exit = range(p, 0.72, 1);
+      const isReduced = reducedRef.current;
 
-      // 1) Architectural depth layers
-      // Far blueprint plane glides gently upward and settles.
-      setLayer('bg-blueprint', lerp(0, -5, p) - exit * 8, lerp(1.05, 1.0, mid), 1);
+      // Under reduced motion, show the finished residence cleanly at top without scroll wipes.
+      if (isReduced) {
+        if (cameraRef.current) cameraRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        if (stage2LayerRef.current) stage2LayerRef.current.style.clipPath = 'inset(0 0% 0 0)';
+        if (stage3LayerRef.current) stage3LayerRef.current.style.clipPath = 'inset(0 0% 0 0)';
+        if (scan1Ref.current) scan1Ref.current.style.opacity = '0';
+        if (scan2Ref.current) scan2Ref.current.style.opacity = '0';
+        if (copyRef.current) {
+          copyRef.current.style.opacity = '1';
+          copyRef.current.style.transform = 'none';
+          copyRef.current.style.pointerEvents = 'auto';
+        }
+        if (card2Ref.current) card2Ref.current.style.opacity = '0';
+        if (card3Ref.current) card3Ref.current.style.opacity = '0';
+        if (exitCurtainRef.current) exitCurtainRef.current.style.opacity = '0';
+        return;
+      }
 
-      // Concrete residence starts clearly visible at y=0 (0.84) and resolves to full dominance.
-      const resReveal = easeOutCubic(range(p, 0, 0.45));
-      setLayer(
-        'residence-concrete',
-        lerp(2.5, -2.5, mid) - exit * 20,
-        lerp(1.0, 1.045, mid),
-        lerp(0.84, 1, resReveal),
-      );
+      // 1) Continuous architectural camera push-in (shared across all 3 pixel-locked stages).
+      const camK = easeOutCubic(range(p, 0, 0.92));
+      const scale = lerp(1.0, 1.12, camK);
+      const yVh = lerp(1.2, -2.6, camK);
+      if (cameraRef.current) {
+        cameraRef.current.style.transform = `translate3d(0, ${yVh.toFixed(3)}vh, 0) scale(${scale.toFixed(4)})`;
+      }
 
-      // Structural wireframe drifts in distinct vertical + micro-horizontal parallax against concrete.
-      const wireFadeOut = range(p, 0.54, 0.76);
-      setLayer(
-        'structure-wireframe',
-        lerp(0, -7.5, mid) - exit * 34,
-        lerp(1.01, 1.07, mid),
-        clamp(lerp(0.92, 1, range(p, 0, 0.25)) * (1 - wireFadeOut * 0.65)),
-        lerp(0, 10, mid),
-      );
+      // 2) Live Left-to-Right Brass Scanline Wipes:
+      //    Sweep 1 (p = 0.14 → 0.50): Terreno & Blueprint → Estrutura em Concreto
+      //    Sweep 2 (p = 0.52 → 0.86): Estrutura em Concreto → Obra Pronta Iluminada
+      const wipe1 = smoothstep(range(p, 0.14, 0.50));
+      const wipe2 = smoothstep(range(p, 0.52, 0.86));
 
-      // Foreground beams rise gently through the middle beat, then sweep up with the solid void apron.
-      const beamsEnter = easeOutCubic(range(p, 0.08, 0.56));
-      setLayer(
-        'foreground-beams',
-        lerp(14, -4, beamsEnter) - exit * 96,
-        lerp(1.04, 1.0, beamsEnter),
-        clamp(lerp(0.55, 1, beamsEnter)),
-      );
+      if (stage2LayerRef.current) {
+        stage2LayerRef.current.style.clipPath = `inset(0 ${((1 - wipe1) * 100).toFixed(2)}% 0 0)`;
+      }
+      if (stage3LayerRef.current) {
+        stage3LayerRef.current.style.clipPath = `inset(0 ${((1 - wipe2) * 100).toFixed(2)}% 0 0)`;
+      }
 
-      // 2) Copy block + protective reading scrim (100% crisp at p=0; lifts cleanly on scroll).
-      const copyOut = easeOutCubic(range(p, 0.12, 0.36));
+      // Luminous brass scanline 1 (visible only while actively sweeping across the building; fades before right edge)
+      if (scan1Ref.current) {
+        const vis1 =
+          range(p, 0.14, 0.18) * (1 - range(p, 0.42, 0.47));
+        scan1Ref.current.style.opacity = String(clamp(vis1));
+        scan1Ref.current.style.left = `${(wipe1 * 100).toFixed(2)}%`;
+      }
+
+      // Luminous brass scanline 2 (visible only while actively illuminating the finished house; fades before right edge)
+      if (scan2Ref.current) {
+        const vis2 =
+          range(p, 0.52, 0.56) * (1 - range(p, 0.78, 0.83));
+        scan2Ref.current.style.opacity = String(clamp(vis2));
+        scan2Ref.current.style.left = `${(wipe2 * 100).toFixed(2)}%`;
+      }
+
+      // 3) Main Hero Copy Block (100% crisp at y=0, lifts out smoothly as Sweep 1 starts)
+      const copyOut = easeOutCubic(range(p, 0.06, 0.22));
       if (copyRef.current) {
         copyRef.current.style.opacity = String(1 - copyOut);
-        copyRef.current.style.transform = `translate3d(0, ${-copyOut * 7}vh, 0)`;
-        copyRef.current.style.pointerEvents = copyOut > 0.65 ? 'none' : 'auto';
+        copyRef.current.style.transform = `translate3d(0, ${(-copyOut * 6.5).toFixed(2)}vh, 0)`;
+        copyRef.current.style.pointerEvents = copyOut > 0.6 ? 'none' : 'auto';
       }
+
+      // Protective reading scrim softens once headline lifts so the live transformation commands the viewport
+      const exitFade = easeOutCubic(range(p, 0.88, 1.0));
       if (scrimRef.current) {
-        // Soften the left reading scrim once the headline lifts so the architecture fills the frame.
-        scrimRef.current.style.opacity = String(lerp(1, 0.28, copyOut) * (1 - exit));
+        scrimRef.current.style.opacity = String(lerp(1, 0.34, copyOut) * (1 - exitFade));
       }
 
-      // 3) Technical HUD + vertical brass arc progress.
-      const hudAlpha = 1 - range(p, 0.68, 0.84);
+      // 4) Stage 02 Narrative Card (Estrutura & Obra) — active during Sweep 1
+      const c2In = easeOutCubic(range(p, 0.18, 0.27));
+      const c2Out = easeOutCubic(range(p, 0.48, 0.55));
+      const c2Alpha = clamp(c2In * (1 - c2Out));
+      if (card2Ref.current) {
+        card2Ref.current.style.opacity = String(c2Alpha);
+        card2Ref.current.style.transform = `translate3d(0, ${(lerp(20, 0, c2In) - c2Out * 16).toFixed(1)}px, 0)`;
+        card2Ref.current.style.pointerEvents = c2Alpha > 0.5 ? 'auto' : 'none';
+      }
+      if (card2BarRef.current) {
+        card2BarRef.current.style.transform = `scaleX(${wipe1.toFixed(4)})`;
+      }
+
+      // 5) Stage 03 Narrative Card (Obra Pronta) — active during Sweep 2 & hold
+      const c3In = easeOutCubic(range(p, 0.55, 0.64));
+      const c3Alpha = clamp(c3In * (1 - exitFade));
+      if (card3Ref.current) {
+        card3Ref.current.style.opacity = String(c3Alpha);
+        card3Ref.current.style.transform = `translate3d(0, ${(lerp(20, 0, c3In) - exitFade * 16).toFixed(1)}px, 0)`;
+        card3Ref.current.style.pointerEvents = c3Alpha > 0.5 ? 'auto' : 'none';
+      }
+      if (card3BarRef.current) {
+        card3BarRef.current.style.transform = `scaleX(${wipe2.toFixed(4)})`;
+      }
+
+      // 6) Clean handoff curtain into #07101A void
+      if (exitCurtainRef.current) {
+        exitCurtainRef.current.style.opacity = String(exitFade);
+      }
+
+      // 7) Technical HUD + vertical brass arc progress (linear so 0%→50%→100% aligns with Stages 01→02→03)
+      const hudAlpha = 1 - range(p, 0.86, 0.96);
       if (hudRef.current) {
-        hudRef.current.style.opacity = String(hudAlpha);
+        hudRef.current.style.opacity = String(clamp(hudAlpha));
       }
 
-      const arcK = easeOutCubic(range(p, 0, 0.76));
+      const arcK = range(p, 0, 0.86);
       if (arcTrackRef.current) {
         arcTrackRef.current.style.strokeDashoffset = String(1 - arcK);
         if (arcDotRef.current) {
@@ -164,13 +218,15 @@ export function HeroStage() {
         }
       }
 
-      // Live elevation / structural progress readout (tabular-nums).
       if (elevRef.current) {
         const meters = arcK * 12.6;
         elevRef.current.textContent = `+${meters.toFixed(2)}m`;
       }
+      if (pctRef.current) {
+        pctRef.current.textContent = `${Math.round(arcK * 100)}%`;
+      }
 
-      const stageIdx = p < 0.28 ? 0 : p < 0.56 ? 1 : 2;
+      const stageIdx = p < 0.22 ? 0 : p < 0.54 ? 1 : 2;
       if (stageIdx !== activeStageIndex) {
         activeStageIndex = stageIdx;
         const activeStage = hero.stagesPreview[stageIdx];
@@ -198,7 +254,7 @@ export function HeroStage() {
       if (rect.bottom < 0) return;
 
       // Subtle architectural golden dust drift while stage is visible.
-      const dustAlpha = 1 - range(p, 0.68, 0.9);
+      const dustAlpha = 1 - range(p, 0.84, 0.96);
       if (canvas && ctx && dustAlpha > 0.01) {
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
@@ -215,7 +271,7 @@ export function HeroStage() {
           ctx.fillStyle = m.brass ? '#C9A35B' : '#DCE5EE';
           ctx.globalAlpha = m.a * dustAlpha;
           ctx.beginPath();
-          const py = ((m.y - p * 0.28) % 1 + 1) % 1;
+          const py = ((m.y - p * 0.25) % 1 + 1) % 1;
           ctx.arc(m.x * w, py * h, m.r, 0, Math.PI * 2);
           ctx.fill();
         }
@@ -228,46 +284,100 @@ export function HeroStage() {
     });
   }, []);
 
-  const renderLayer = (name: LayerName) => (
-    <div
-      key={name}
-      ref={(el) => {
-        if (el) layerRefs.current[name] = el;
-      }}
-      className="pointer-events-none absolute inset-0 will-change-transform"
-    >
-      <picture>
-        <source media="(max-width: 767px)" srcSet={`./layers/m/${name}.webp`} />
-        <img
-          src={`./layers/d/${name}.webp`}
-          alt=""
-          aria-hidden="true"
-          className={FIT}
-          decoding="async"
-          fetchPriority={name === 'bg-blueprint' ? 'high' : 'auto'}
-        />
-      </picture>
-      {/* Solid #07101A ground apron beneath the foreground beams for a zero-seam handoff */}
-      {name === 'foreground-beams' && (
-        <div className="absolute inset-x-0 top-full h-[120vh] bg-void" />
-      )}
-    </div>
-  );
+  const stage2 = hero.stagesPreview[1];
+  const stage3 = hero.stagesPreview[2];
 
   return (
     <section
       id="top"
       ref={rootRef}
-      aria-label="Seibel Engenharia — Apresentação"
+      aria-label="Seibel Engenharia — Do Terreno à Obra Pronta"
       className="relative bg-void"
       style={{height: `${STAGE_VH}svh`}}
     >
       <div className="sticky top-0 h-screen-s overflow-hidden bg-void">
-        {/* Subtle blueprint drafting grid underlay before images settle */}
-        <div aria-hidden="true" className="blueprint-grid pointer-events-none absolute inset-0 opacity-60" />
+        {/* Unified camera container keeping all 3 architectural states 100% pixel-locked */}
+        <div
+          ref={cameraRef}
+          className="pointer-events-none absolute inset-0 will-change-transform"
+        >
+          {/* STAGE 01: Terreno demarcado + Projeto em Blueprint Wireframe */}
+          <picture className="absolute inset-0 block size-full">
+            <source media="(max-width: 767px)" srcSet="./layers/m/stage1-terreno.webp" />
+            <img
+              src="./layers/d/stage1-terreno.webp"
+              alt=""
+              aria-hidden="true"
+              className={FIT}
+              decoding="async"
+              fetchPriority="high"
+            />
+          </picture>
 
-        {/* Layered architectural parallax stack */}
-        {ORDER.map((name) => renderLayer(name))}
+          {/* STAGE 02: Estrutura & Obra em concreto armado (revealed by Sweep 1) */}
+          <div
+            ref={stage2LayerRef}
+            className="absolute inset-0 will-change-[clip-path]"
+            style={{clipPath: 'inset(0 100% 0 0)'}}
+          >
+            <picture className="absolute inset-0 block size-full">
+              <source media="(max-width: 767px)" srcSet="./layers/m/stage2-obra.webp" />
+              <img
+                src="./layers/d/stage2-obra.webp"
+                alt=""
+                aria-hidden="true"
+                className={FIT}
+                decoding="async"
+              />
+            </picture>
+          </div>
+
+          {/* STAGE 03: Obra Pronta iluminada ao entardecer (revealed by Sweep 2) */}
+          <div
+            ref={stage3LayerRef}
+            className="absolute inset-0 will-change-[clip-path]"
+            style={{clipPath: 'inset(0 100% 0 0)'}}
+          >
+            <picture className="absolute inset-0 block size-full">
+              <source media="(max-width: 767px)" srcSet="./layers/m/stage3-pronta.webp" />
+              <img
+                src="./layers/d/stage3-pronta.webp"
+                alt=""
+                aria-hidden="true"
+                className={FIT}
+                decoding="async"
+              />
+            </picture>
+          </div>
+        </div>
+
+        {/* Luminous Brass Vertical Scanline — Sweep 1 (Terreno → Estrutura) */}
+        <div
+          ref={scan1Ref}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 z-10 w-px -translate-x-1/2"
+          style={{opacity: 0, left: '0%'}}
+        >
+          <div className="absolute inset-y-0 left-0 w-[2px] bg-gradient-to-b from-transparent via-brass to-transparent shadow-[0_0_24px_4px_rgba(201,163,91,0.55)]" />
+          <div className="absolute inset-y-0 -left-12 w-24 bg-gradient-to-r from-transparent via-brass/18 to-transparent" />
+          <span className="absolute top-[20%] left-3 whitespace-nowrap rounded-[4px] border border-brass/50 bg-void/85 px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.16em] text-brass uppercase backdrop-blur-sm">
+            02 · ESTRUTURA
+          </span>
+        </div>
+
+        {/* Luminous Brass Vertical Scanline — Sweep 2 (Estrutura → Obra Pronta) */}
+        <div
+          ref={scan2Ref}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 z-10 w-px -translate-x-1/2"
+          style={{opacity: 0, left: '0%'}}
+        >
+          <div className="absolute inset-y-0 left-0 w-[2px] bg-gradient-to-b from-transparent via-[#F0D395] to-transparent shadow-[0_0_28px_5px_rgba(232,193,112,0.65)]" />
+          <div className="absolute inset-y-0 -left-14 w-28 bg-gradient-to-r from-transparent via-[#E8C170]/22 to-transparent" />
+          <span className="absolute top-[20%] left-3 whitespace-nowrap rounded-[4px] border border-brass/60 bg-void/85 px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.16em] text-white uppercase backdrop-blur-sm">
+            03 · OBRA PRONTA
+          </span>
+        </div>
 
         {/* Golden & silver atmospheric drafting dust */}
         <canvas
@@ -276,29 +386,29 @@ export function HeroStage() {
           className="pointer-events-none absolute inset-0 size-full"
         />
 
-        {/* Directional reading vignette — keeps headline 100% legible at p=0 without hiding the architecture */}
+        {/* Directional reading vignette — keeps headline 100% legible at p=0 without hiding the transformation */}
         <div
           ref={scrimRef}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(105deg, rgba(7,16,26,0.9) 0%, rgba(7,16,26,0.68) 42%, rgba(7,16,26,0.22) 76%, rgba(7,16,26,0.45) 100%), linear-gradient(180deg, rgba(7,16,26,0.58) 0%, transparent 26%, transparent 74%, rgba(7,16,26,0.86) 100%)',
+              'linear-gradient(105deg, rgba(7,16,26,0.9) 0%, rgba(7,16,26,0.62) 40%, rgba(7,16,26,0.16) 76%, rgba(7,16,26,0.42) 100%), linear-gradient(180deg, rgba(7,16,26,0.58) 0%, transparent 24%, transparent 74%, rgba(7,16,26,0.88) 100%)',
           }}
         />
 
-        {/* Editorial Hero Copy — Immediately visible & interactive at y=0 */}
+        {/* Editorial Hero Copy — Immediately visible & interactive at y=0 (Fase 01) */}
         <div
           ref={copyRef}
           className="relative z-20 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-5 pt-16 pb-20 sm:px-8 md:px-[5vw] lg:pr-[24vw]"
         >
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2.5 rounded-[4px] border border-brass/35 bg-void/70 px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.16em] text-brass uppercase backdrop-blur-sm">
+            <p className="inline-flex items-center gap-2.5 rounded-[4px] border border-brass/35 bg-void/75 px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.16em] text-brass uppercase backdrop-blur-sm">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
               {hero.eyebrow}
             </p>
 
-            <h1 className="mt-6 font-display text-hero text-white [text-shadow:0_8px_36px_rgb(7_16_26/0.75)]">
+            <h1 className="mt-6 font-display text-hero text-white [text-shadow:0_8px_36px_rgb(7_16_26/0.8)]">
               {hero.titleBefore}
               <em className="font-serif text-[1.18em] font-medium tracking-normal text-brass italic">
                 {hero.titleSerif}
@@ -306,7 +416,7 @@ export function HeroStage() {
               {hero.titleAfter}
             </h1>
 
-            <p className="mt-5 max-w-xl text-lead text-regolith/85">
+            <p className="mt-5 max-w-xl text-lead text-regolith/90">
               {hero.subtitle}
             </p>
 
@@ -322,10 +432,71 @@ export function HeroStage() {
               <a
                 href={hero.secondaryCta.href}
                 onClick={handleAnchor}
-                className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-void/55 px-6 py-3.5 font-mono text-label text-white uppercase backdrop-blur-sm transition-colors duration-200 hover:border-brass hover:text-brass"
+                className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-void/60 px-6 py-3.5 font-mono text-label text-white uppercase backdrop-blur-sm transition-colors duration-200 hover:border-brass hover:text-brass"
               >
                 {hero.secondaryCta.label}
                 <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Phase 02 Floating Editorial Card — Estrutura & Obra */}
+        <div
+          ref={card2Ref}
+          className="pointer-events-none absolute inset-x-4 bottom-16 z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
+          style={{opacity: 0}}
+        >
+          <div className="rounded-[16px] border border-brass/30 bg-void/82 p-5 backdrop-blur-md sm:p-6">
+            <p className="font-mono text-[0.625rem] tracking-[0.18em] text-brass uppercase">
+              {stage2.badge}
+            </p>
+            <h2 className="mt-2 font-display text-[1.125rem] leading-snug text-white sm:text-[1.35rem]">
+              {stage2.title}
+            </h2>
+            <p className="mt-2.5 text-[0.875rem] leading-relaxed text-regolith/80">
+              {stage2.body}
+            </p>
+            <div className="mt-4 h-[2px] w-full overflow-hidden rounded-full bg-white/10">
+              <span
+                ref={card2BarRef}
+                className="block h-full w-full origin-left bg-brass"
+                style={{transform: 'scaleX(0)'}}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Phase 03 Floating Editorial Card — Obra Pronta */}
+        <div
+          ref={card3Ref}
+          className="pointer-events-none absolute inset-x-4 bottom-16 z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
+          style={{opacity: 0}}
+        >
+          <div className="rounded-[16px] border border-brass/45 bg-void/84 p-5 backdrop-blur-md sm:p-6">
+            <p className="font-mono text-[0.625rem] tracking-[0.18em] text-brass uppercase">
+              {stage3.badge}
+            </p>
+            <h2 className="mt-2 font-display text-[1.125rem] leading-snug text-white sm:text-[1.35rem]">
+              {stage3.title}
+            </h2>
+            <p className="mt-2.5 text-[0.875rem] leading-relaxed text-regolith/85">
+              {stage3.body}
+            </p>
+            <div className="mt-4 flex items-center justify-between gap-4">
+              <div className="h-[2px] flex-1 overflow-hidden rounded-full bg-white/10">
+                <span
+                  ref={card3BarRef}
+                  className="block h-full w-full origin-left bg-brass"
+                  style={{transform: 'scaleX(0)'}}
+                />
+              </div>
+              <a
+                href="#orcamento"
+                onClick={handleAnchor}
+                className="shrink-0 font-mono text-[0.625rem] tracking-[0.14em] text-brass uppercase transition-colors hover:text-white"
+              >
+                Orçamento →
               </a>
             </div>
           </div>
@@ -340,13 +511,13 @@ export function HeroStage() {
           {/* Drafting corner brackets */}
           <div className="brackets absolute inset-0 text-regolith/25" />
 
-          {/* Subtle right-edge dark scrim so the vertical stage arc reads crisply over the lit glass facade */}
+          {/* Right-edge protective scrim for vertical stage arc legibility */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -inset-y-6 -right-6 hidden w-[28vw] max-w-[380px] bg-gradient-to-l from-void/85 via-void/45 to-transparent lg:block"
           />
 
-          {/* Right-side vertical brass arc preview (01 PROJETO -> 02 ESTRUTURA -> 03 OBRA) */}
+          {/* Right-side vertical brass arc preview (01 TERRENO -> 02 ESTRUTURA -> 03 OBRA PRONTA) */}
           <div className="absolute top-1/2 right-4 hidden -translate-y-1/2 items-center gap-4 lg:flex xl:right-8">
             <div className="flex flex-col justify-between gap-16 py-3 text-right">
               {hero.stagesPreview.map((stage, i) => (
@@ -357,12 +528,12 @@ export function HeroStage() {
                   }}
                   data-active={i === 0 ? 'true' : 'false'}
                   data-done="false"
-                  className="transition-opacity duration-300 [text-shadow:0_2px_14px_rgba(7,16,26,0.95)] data-[active=false]:opacity-65 data-[active=true]:opacity-100 data-[done=true]:opacity-85"
+                  className="transition-opacity duration-300 [text-shadow:0_2px_14px_rgba(7,16,26,0.95)] data-[active=false]:opacity-60 data-[active=true]:opacity-100 data-[done=true]:opacity-85"
                 >
                   <span className="block font-mono text-[0.6875rem] tracking-[0.18em] text-brass">
                     {stage.code}
                   </span>
-                  <span className="mt-0.5 block font-display text-[0.75rem] tracking-[0.2em] text-white uppercase">
+                  <span className="mt-0.5 block font-display text-[0.75rem] tracking-[0.18em] text-white uppercase">
                     {stage.label}
                   </span>
                 </div>
@@ -370,7 +541,6 @@ export function HeroStage() {
             </div>
 
             <svg viewBox="0 0 42 260" className="h-[240px] w-[42px] overflow-visible">
-              {/* Ghost brass arc */}
               <path
                 d="M 8 16 Q 36 130 8 244"
                 fill="none"
@@ -379,7 +549,6 @@ export function HeroStage() {
                 strokeWidth="1.25"
                 strokeDasharray="3 5"
               />
-              {/* Active progress brass arc */}
               <path
                 ref={arcTrackRef}
                 d="M 8 16 Q 36 130 8 244"
@@ -391,11 +560,9 @@ export function HeroStage() {
                 strokeDasharray="1 1"
                 strokeDashoffset={1}
               />
-              {/* Stage tick dots */}
               <circle cx="8" cy="16" r="3" fill="#07101A" stroke="#C9A35B" strokeWidth="1.5" />
               <circle cx="22" cy="130" r="3" fill="#07101A" stroke="#C9A35B" strokeWidth="1.5" />
               <circle cx="8" cy="244" r="3" fill="#07101A" stroke="#C9A35B" strokeWidth="1.5" />
-              {/* Live gliding reticle */}
               <circle
                 ref={arcDotRef}
                 cx="8"
@@ -409,7 +576,7 @@ export function HeroStage() {
           </div>
 
           {/* Bottom architectural telemetry bar */}
-          <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-4 font-mono text-[0.625rem] tracking-[0.14em] text-regolith/70 uppercase sm:inset-x-4 sm:bottom-4 md:text-[0.6875rem]">
+          <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-4 font-mono text-[0.625rem] tracking-[0.14em] text-regolith/75 uppercase sm:inset-x-4 sm:bottom-4 md:text-[0.6875rem]">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <span>{hero.site}</span>
               <span className="hidden text-brass/90 sm:inline">
@@ -418,18 +585,21 @@ export function HeroStage() {
                   +0.00m
                 </span>
               </span>
+              <span className="hidden text-dust md:inline">
+                Evolução{' '}
+                <span ref={pctRef} className="tabular-nums text-brass">
+                  0%
+                </span>
+              </span>
             </div>
 
-            <div className="flex items-center gap-4 text-right">
-              <span
-                ref={phaseLabelRef}
-                className="hidden text-brass md:inline"
-              >
-                01 · PROJETO
+            <div className="flex items-center gap-3 text-right">
+              <span ref={phaseLabelRef} className="hidden text-brass sm:inline">
+                01 · TERRENO
               </span>
-              <span className="flex items-center gap-1.5 text-regolith/80">
-                <span className="hidden sm:inline">{hero.veilPrompt}</span>
-                <span className="sm:hidden">Role</span>
+              <span className="inline-flex items-center gap-1.5 text-regolith/85">
+                <span className="hidden md:inline">{hero.veilPrompt}</span>
+                <span className="md:hidden">Role</span>
                 <span className="inline-block animate-bounce text-brass motion-reduce:animate-none">
                   ↓
                 </span>
@@ -437,6 +607,14 @@ export function HeroStage() {
             </div>
           </div>
         </div>
+
+        {/* Seamless #07101A handoff veil into ProjectsReel */}
+        <div
+          ref={exitCurtainRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 bg-void"
+          style={{opacity: 0}}
+        />
       </div>
     </section>
   );

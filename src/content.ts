@@ -98,16 +98,34 @@ export const hero = {
   },
   kicker: 'Projetos e Consultoria · Engenharia Civil',
   site: 'Nova Venécia - ES · 18° 43\' 07" S · 40° 24\' 01" W',
-  veilPrompt: 'Role para acompanhar do traço à estrutura',
+  veilPrompt: 'Role para construir do terreno à obra pronta',
   telemetry: [
     {label: 'Registro', value: 'CREA-ES 053434/D'},
     {label: 'Base', value: 'Nova Venécia · ES'},
     {label: 'Escopo', value: 'Residencial & Comercial'},
   ],
   stagesPreview: [
-    {code: '01', label: 'PROJETO'},
-    {code: '02', label: 'ESTRUTURA'},
-    {code: '03', label: 'OBRA'},
+    {
+      code: '01',
+      label: 'TERRENO',
+      badge: 'FASE 01 · TERRENO & PROJETO',
+      title: 'Estudo topográfico e projeto compatibilizado.',
+      body: 'Tudo começa no terreno demarcado e no traço técnico: implantação inteligente, cálculo estrutural e compatibilização antes da primeira escavação.',
+    },
+    {
+      code: '02',
+      label: 'ESTRUTURA',
+      badge: 'FASE 02 · ESTRUTURA & OBRA',
+      title: 'Do papel ao concreto armado com rigor.',
+      body: 'Fundações, pilares, vigas e lajes executados sob conferência técnica constante — zero improviso, controle de custos e fidelidade ao projeto.',
+    },
+    {
+      code: '03',
+      label: 'OBRA PRONTA',
+      badge: 'FASE 03 · OBRA PRONTA',
+      title: 'Precisão entregue em cada detalhe.',
+      body: 'Da primeira linha no papel às chaves na mão: conforto construtivo, acabamento alinhado à arquitetura e tranquilidade total para construir.',
+    },
   ],
 };
 
