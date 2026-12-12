@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="SE · Seibel Engenharia · Eng. Civil Eduardo Seibel · CREA-ES 053434/D · Nova Venécia - ES">
+  <defs>
+    <!-- Surface elevation & subtle brass atmosphere -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1E2E" />
+      <stop offset="52%" stop-color="#0C1926" />
+      <stop offset="100%" stop-color="#07101A" />
+    </linearGradient>
+
+    <radialGradient id="brassGlow" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#C9A35B" stop-opacity="0.13" />
+      <stop offset="55%" stop-color="#C9A35B" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#0C1926" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="brassLine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E2C484" />
+      <stop offset="50%" stop-color="#C9A35B" />
+      <stop offset="100%" stop-color="#9A783C" />
+    </linearGradient>
+
+    <linearGradient id="fadeH" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#DCE5EE" stop-opacity="0" />
+      <stop offset="20%" stop-color="#DCE5EE" stop-opacity="0.16" />
+      <stop offset="80%" stop-color="#DCE5EE" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#DCE5EE" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="fadeV" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DCE5EE" stop-opacity="0" />
+      <stop offset="18%" stop-color="#DCE5EE" stop-opacity="0.14" />
+      <stop offset="82%" stop-color="#DCE5EE" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#DCE5EE" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Fine architectural blueprint grid -->
+    <pattern id="gridMinor" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#DCE5EE" stroke-width="0.6" stroke-opacity="0.055" />
+    </pattern>
+    <pattern id="gridMajor" width="160" height="160" patternUnits="userSpaceOnUse">
+      <rect width="160" height="160" fill="url(#gridMinor)" />
+      <path d="M 160 0 L 0 0 0 160" fill="none" stroke="#DCE5EE" stroke-width="0.85" stroke-opacity="0.11" />
+    </pattern>
+  </defs>
+
+  <!-- Base elevated architectural surface -->
+  <rect width="800" height="1000" fill="url(#bgGrad)" />
+  <rect width="800" height="1000" fill="url(#gridMajor)" />
+  <rect width="800" height="1000" fill="url(#brassGlow)" />
+
+  <!-- Architectural perimeter drafting frame -->
+  <rect x="36" y="36" width="728" height="928" fill="none" stroke="#DCE5EE" stroke-opacity="0.12" stroke-width="1" />
+  <rect x="48" y="48" width="704" height="904" fill="none" stroke="#C9A35B" stroke-opacity="0.16" stroke-width="0.75" stroke-dasharray="3 6" />
+
+  <!-- Technical corner brackets (brass) -->
+  <g stroke="#C9A35B" stroke-width="1.8" fill="none" stroke-linecap="square">
+    <!-- Top-Left -->
+    <path d="M 36 74 L 36 36 L 74 36" />
+    <!-- Top-Right -->
+    <path d="M 726 36 L 764 36 L 764 74" />
+    <!-- Bottom-Left -->
+    <path d="M 36 926 L 36 964 L 74 964" />
+    <!-- Bottom-Right -->
+    <path d="M 726 964 L 764 964 L 764 926" />
+  </g>
+
+  <!-- Top architectural telemetry header -->
+  <g fill="#DCE5EE" fill-opacity="0.52" font-family="'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="2.2">
+    <text x="68" y="84">SEIBEL ENGENHARIA · PRANCHA 01/A</text>
+    <text x="732" y="84" text-anchor="end" fill="#C9A35B" fill-opacity="0.85">ESC 1:1 · 4:5</text>
+  </g>
+  <rect x="68" y="101.5" width="664" height="1" fill="url(#fadeH)" />
+
+  <!-- Subtle construction elevation crosshairs & datum arcs -->
+  <g stroke="#DCE5EE" stroke-opacity="0.14" fill="none" stroke-width="0.9">
+    <!-- Center vertical & horizontal axes -->
+    <rect x="399.5" y="145" width="1" height="590" fill="url(#fadeV)" stroke="none" />
+    <rect x="105" y="429.5" width="590" height="1" fill="url(#fadeH)" stroke="none" />
+    <!-- Precision compass circles -->
+    <circle cx="400" cy="430" r="196" stroke-opacity="0.13" />
+    <circle cx="400" cy="430" r="154" stroke="#C9A35B" stroke-opacity="0.22" stroke-dasharray="4 6" />
+    <circle cx="400" cy="430" r="118" stroke-opacity="0.1" />
+    <!-- Diagonal structural projection lines -->
+    <line x1="255" y1="285" x2="545" y2="575" stroke-opacity="0.06" />
+    <line x1="545" y1="285" x2="255" y2="575" stroke-opacity="0.06" />
+  </g>
+
+  <!-- Scale ticks along vertical axis & compass points -->
+  <g stroke="#C9A35B" stroke-opacity="0.55" stroke-width="1">
+    <line x1="394" y1="234" x2="406" y2="234" />
+    <line x1="394" y1="626" x2="406" y2="626" />
+    <line x1="204" y1="424" x2="204" y2="436" />
+    <line x1="596" y1="424" x2="596" y2="436" />
+  </g>
+  <g fill="#C9A35B" fill-opacity="0.6" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9.5" letter-spacing="1.6">
+    <text x="400" y="218" text-anchor="middle">N · 18°43'S</text>
+    <text x="400" y="648" text-anchor="middle">40°24'W · NV-ES</text>
+  </g>
+
+  <!-- Geometric SE Architectural Monogram Badge -->
+  <g transform="translate(400, 430)">
+    <!-- Square structural frame -->
+    <rect x="-82" y="-82" width="164" height="164" fill="#07101A" fill-opacity="0.72" stroke="url(#brassLine)" stroke-width="1.5" />
+    <rect x="-72" y="-72" width="144" height="144" fill="none" stroke="#C9A35B" stroke-opacity="0.28" stroke-width="0.8" />
+
+    <!-- Geometric S + E engineered linework monogram -->
+    <g fill="none" stroke="url(#brassLine)" stroke-width="4.2" stroke-linecap="square" stroke-linejoin="miter">
+      <!-- Geometric S (left half) -->
+      <path d="M -12 -36 L -46 -36 L -46 -2 L -12 -2 L -12 36 L -48 36" />
+      <!-- Vertical architectural divider rule -->
+      <line x1="0" y1="-44" x2="0" y2="44" stroke="#DCE5EE" stroke-opacity="0.32" stroke-width="1.1" />
+      <!-- Geometric E (right half, single path with middle bar so gradient bounding box is non-degenerate) -->
+      <path d="M 48 -36 L 14 -36 L 14 36 L 48 36 M 14 -1 L 42 -1" />
+    </g>
+
+    <!-- Micro corner registration nodes -->
+    <circle cx="-82" cy="-82" r="2.6" fill="#C9A35B" />
+    <circle cx="82" cy="-82" r="2.6" fill="#C9A35B" />
+    <circle cx="-82" cy="82" r="2.6" fill="#C9A35B" />
+    <circle cx="82" cy="82" r="2.6" fill="#C9A35B" />
+  </g>
+
+  <!-- Lower architectural title block (Carimbo Técnico Editorial) -->
+  <g transform="translate(68, 760)">
+    <line x1="0" y1="0" x2="664" y2="0" stroke="#C9A35B" stroke-opacity="0.45" stroke-width="1" />
+    <rect x="0" y="16" width="664" height="142" fill="#07101A" fill-opacity="0.62" stroke="#DCE5EE" stroke-opacity="0.14" stroke-width="1" />
+    <!-- Brass accent bar on left edge of title block -->
+    <rect x="0" y="16" width="3.5" height="142" fill="#C9A35B" />
+
+    <!-- Primary Editorial Label -->
+    <text x="28" y="52" fill="#C9A35B" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" letter-spacing="2.8" font-weight="600">
+      SEIBEL ENGENHARIA · PROJETOS E CONSULTORIA
+    </text>
+
+    <text x="28" y="92" fill="#DCE5EE" font-family="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" letter-spacing="0.2">
+      Eng. Civil Eduardo Seibel
+    </text>
+
+    <text x="28" y="124" fill="#DCE5EE" fill-opacity="0.72" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12.5" letter-spacing="1.6">
+      CREA-ES 053434/D · NOVA VENÉCIA - ES
+    </text>
+
+    <!-- Micro technical specs footer inside block -->
+    <line x1="28" y1="138" x2="636" y2="138" stroke="#DCE5EE" stroke-opacity="0.08" stroke-width="1" />
+    <text x="636" y="124" text-anchor="end" fill="#C9A35B" fill-opacity="0.75" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10.5" letter-spacing="1.8">
+      DIREÇÃO TÉCNICA
+    </text>
+  </g>
+</svg>
