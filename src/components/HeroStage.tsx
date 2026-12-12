@@ -1,5 +1,5 @@
 import {useEffect, useRef, type MouseEvent} from 'react';
-import {hero} from '../content';
+import {hero, professional} from '../content';
 import {useReducedMotion} from '../hooks/useReducedMotion';
 import {clamp, smoothstep, easeOutCubic, lerp, pinProgress, range} from '../lib/math';
 import {onFrame, scrollToHash} from '../lib/scroll';
@@ -45,7 +45,6 @@ export function HeroStage() {
   const stage3LayerRef = useRef<HTMLDivElement>(null);
   const scan1Ref = useRef<HTMLDivElement>(null);
   const scan2Ref = useRef<HTMLDivElement>(null);
-  const exitCurtainRef = useRef<HTMLDivElement>(null);
   const dustRef = useRef<HTMLCanvasElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
@@ -116,23 +115,22 @@ export function HeroStage() {
         }
         if (card2Ref.current) card2Ref.current.style.opacity = '0';
         if (card3Ref.current) card3Ref.current.style.opacity = '0';
-        if (exitCurtainRef.current) exitCurtainRef.current.style.opacity = '0';
         return;
       }
 
       // 1) Continuous architectural camera push-in (shared across all 3 pixel-locked stages).
-      const camK = easeOutCubic(range(p, 0, 0.92));
-      const scale = lerp(1.0, 1.12, camK);
-      const yVh = lerp(1.2, -2.6, camK);
+      const camK = easeOutCubic(range(p, 0, 0.96));
+      const scale = lerp(1.0, 1.11, camK);
+      const yVh = lerp(1.0, -2.2, camK);
       if (cameraRef.current) {
         cameraRef.current.style.transform = `translate3d(0, ${yVh.toFixed(3)}vh, 0) scale(${scale.toFixed(4)})`;
       }
 
       // 2) Live Left-to-Right Brass Scanline Wipes:
       //    Sweep 1 (p = 0.14 → 0.50): Terreno & Blueprint → Estrutura em Concreto
-      //    Sweep 2 (p = 0.52 → 0.86): Estrutura em Concreto → Obra Pronta Iluminada
+      //    Sweep 2 (p = 0.52 → 0.88): Estrutura em Concreto → Obra Pronta Iluminada
       const wipe1 = smoothstep(range(p, 0.14, 0.50));
-      const wipe2 = smoothstep(range(p, 0.52, 0.86));
+      const wipe2 = smoothstep(range(p, 0.52, 0.88));
 
       if (stage2LayerRef.current) {
         stage2LayerRef.current.style.clipPath = `inset(0 ${((1 - wipe1) * 100).toFixed(2)}% 0 0)`;
@@ -152,12 +150,12 @@ export function HeroStage() {
       // Luminous brass scanline 2 (visible only while actively illuminating the finished house; fades before right edge)
       if (scan2Ref.current) {
         const vis2 =
-          range(p, 0.52, 0.56) * (1 - range(p, 0.78, 0.83));
+          range(p, 0.52, 0.56) * (1 - range(p, 0.80, 0.85));
         scan2Ref.current.style.opacity = String(clamp(vis2));
         scan2Ref.current.style.left = `${(wipe2 * 100).toFixed(2)}%`;
       }
 
-      // 3) Main Hero Copy Block (100% crisp at y=0, lifts out smoothly as Sweep 1 starts)
+      // 3) Main Hero Copy + Engineer Portrait Card (100% crisp at y=0, lifts out smoothly as Sweep 1 starts)
       const copyOut = easeOutCubic(range(p, 0.06, 0.22));
       if (copyRef.current) {
         copyRef.current.style.opacity = String(1 - copyOut);
@@ -165,10 +163,9 @@ export function HeroStage() {
         copyRef.current.style.pointerEvents = copyOut > 0.6 ? 'none' : 'auto';
       }
 
-      // Protective reading scrim softens once headline lifts so the live transformation commands the viewport
-      const exitFade = easeOutCubic(range(p, 0.88, 1.0));
+      // Protective reading scrim softens once headline lifts, while keeping the finished house 100% visible through unpin (NO blank dark curtain!)
       if (scrimRef.current) {
-        scrimRef.current.style.opacity = String(lerp(1, 0.34, copyOut) * (1 - exitFade));
+        scrimRef.current.style.opacity = String(lerp(1, 0.34, copyOut));
       }
 
       // 4) Stage 02 Narrative Card (Estrutura & Obra) — active during Sweep 1
@@ -184,30 +181,23 @@ export function HeroStage() {
         card2BarRef.current.style.transform = `scaleX(${wipe1.toFixed(4)})`;
       }
 
-      // 5) Stage 03 Narrative Card (Obra Pronta) — active during Sweep 2 & hold
+      // 5) Stage 03 Narrative Card (Obra Pronta) — holds cleanly all the way to natural unpin into ProjectsReel
       const c3In = easeOutCubic(range(p, 0.55, 0.64));
-      const c3Alpha = clamp(c3In * (1 - exitFade));
       if (card3Ref.current) {
-        card3Ref.current.style.opacity = String(c3Alpha);
-        card3Ref.current.style.transform = `translate3d(0, ${(lerp(20, 0, c3In) - exitFade * 16).toFixed(1)}px, 0)`;
-        card3Ref.current.style.pointerEvents = c3Alpha > 0.5 ? 'auto' : 'none';
+        card3Ref.current.style.opacity = String(c3In);
+        card3Ref.current.style.transform = `translate3d(0, ${lerp(20, 0, c3In).toFixed(1)}px, 0)`;
+        card3Ref.current.style.pointerEvents = c3In > 0.5 ? 'auto' : 'none';
       }
       if (card3BarRef.current) {
         card3BarRef.current.style.transform = `scaleX(${wipe2.toFixed(4)})`;
       }
 
-      // 6) Clean handoff curtain into #07101A void
-      if (exitCurtainRef.current) {
-        exitCurtainRef.current.style.opacity = String(exitFade);
-      }
-
-      // 7) Technical HUD + vertical brass arc progress (linear so 0%→50%→100% aligns with Stages 01→02→03)
-      const hudAlpha = 1 - range(p, 0.86, 0.96);
+      // 6) Technical HUD + vertical brass arc progress (stays legible until natural unpin)
       if (hudRef.current) {
-        hudRef.current.style.opacity = String(clamp(hudAlpha));
+        hudRef.current.style.opacity = '1';
       }
 
-      const arcK = range(p, 0, 0.86);
+      const arcK = range(p, 0, 0.88);
       if (arcTrackRef.current) {
         arcTrackRef.current.style.strokeDashoffset = String(1 - arcK);
         if (arcDotRef.current) {
@@ -254,8 +244,7 @@ export function HeroStage() {
       if (rect.bottom < 0) return;
 
       // Subtle architectural golden dust drift while stage is visible.
-      const dustAlpha = 1 - range(p, 0.84, 0.96);
-      if (canvas && ctx && dustAlpha > 0.01) {
+      if (canvas && ctx) {
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         const dpr = canvas.width / Math.max(1, w);
@@ -269,7 +258,7 @@ export function HeroStage() {
             if (m.y < 0) m.y += 1;
           }
           ctx.fillStyle = m.brass ? '#C9A35B' : '#DCE5EE';
-          ctx.globalAlpha = m.a * dustAlpha;
+          ctx.globalAlpha = m.a;
           ctx.beginPath();
           const py = ((m.y - p * 0.25) % 1 + 1) % 1;
           ctx.arc(m.x * w, py * h, m.r, 0, Math.PI * 2);
@@ -420,7 +409,7 @@ export function HeroStage() {
               {hero.subtitle}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <a
                 href={hero.primaryCta.href}
                 onClick={handleAnchor}
@@ -438,6 +427,40 @@ export function HeroStage() {
                 <span aria-hidden="true">→</span>
               </a>
             </div>
+
+            {/* Executive Engineer Signature Card — real portrait of Eng. Eduardo Seibel visible at y=0 */}
+            <a
+              href="#sobre"
+              onClick={handleAnchor}
+              className="group mt-7 inline-flex items-center gap-3.5 rounded-[14px] border border-white/14 bg-void/78 p-2 pr-5 backdrop-blur-md transition-colors duration-200 hover:border-brass/60 sm:mt-8 sm:gap-4 sm:p-2.5 sm:pr-6"
+            >
+              <div className="relative size-14 shrink-0 overflow-hidden rounded-[10px] border border-brass/35 bg-void-2 sm:size-[4.5rem]">
+                <img
+                  src="./media/eduardo-hero-portrait.webp"
+                  alt="Engenheiro Civil Eduardo Seibel"
+                  width={410}
+                  height={430}
+                  decoding="async"
+                  fetchPriority="high"
+                  className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="font-mono text-[0.58rem] tracking-[0.12em] text-brass uppercase sm:text-[0.625rem] sm:tracking-[0.16em]">
+                  {professional.crea} · Eng. Civil
+                </p>
+                <p className="mt-0.5 font-display text-[0.875rem] tracking-[0.05em] text-white sm:text-[0.95rem]">
+                  {professional.fullName}
+                </p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[0.58rem] tracking-[0.1em] text-dust uppercase sm:text-[0.625rem] sm:tracking-[0.12em]">
+                  <span className="whitespace-nowrap">{professional.city}</span>
+                  <span aria-hidden="true" className="text-white/25">·</span>
+                  <span className="whitespace-nowrap text-regolith/80 transition-colors group-hover:text-brass">
+                    Conhecer perfil →
+                  </span>
+                </p>
+              </div>
+            </a>
           </div>
         </div>
 
@@ -607,14 +630,6 @@ export function HeroStage() {
             </div>
           </div>
         </div>
-
-        {/* Seamless #07101A handoff veil into ProjectsReel */}
-        <div
-          ref={exitCurtainRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-30 bg-void"
-          style={{opacity: 0}}
-        />
       </div>
     </section>
   );
