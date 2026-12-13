@@ -47,7 +47,9 @@ export function HeroStage() {
   const scan2Ref = useRef<HTMLDivElement>(null);
   const dustRef = useRef<HTMLCanvasElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
+  const coverBgRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
+  const arcWrapRef = useRef<HTMLDivElement>(null);
   const card1Ref = useRef<HTMLDivElement>(null);
   const card2Ref = useRef<HTMLDivElement>(null);
   const card3Ref = useRef<HTMLDivElement>(null);
@@ -103,18 +105,23 @@ export function HeroStage() {
     const applyProgress = (p: number) => {
       const isReduced = reducedRef.current;
 
-      // Under reduced motion, show the finished residence cleanly at top without scroll wipes.
+      // Under reduced motion, keep the monumental Eduardo cover cleanly visible at top.
       if (isReduced) {
         if (cameraRef.current) cameraRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
         if (stage2LayerRef.current) stage2LayerRef.current.style.clipPath = 'inset(0 0% 0 0)';
         if (stage3LayerRef.current) stage3LayerRef.current.style.clipPath = 'inset(0 0% 0 0)';
         if (scan1Ref.current) scan1Ref.current.style.opacity = '0';
         if (scan2Ref.current) scan2Ref.current.style.opacity = '0';
+        if (coverBgRef.current) {
+          coverBgRef.current.style.opacity = '1';
+          coverBgRef.current.style.transform = 'none';
+        }
         if (copyRef.current) {
           copyRef.current.style.opacity = '1';
           copyRef.current.style.transform = 'none';
           copyRef.current.style.pointerEvents = 'auto';
         }
+        if (arcWrapRef.current) arcWrapRef.current.style.opacity = '0';
         if (card1Ref.current) card1Ref.current.style.opacity = '0';
         if (card2Ref.current) card2Ref.current.style.opacity = '0';
         if (card3Ref.current) card3Ref.current.style.opacity = '0';
@@ -122,7 +129,7 @@ export function HeroStage() {
       }
 
       // 1) Continuous architectural camera push-in (shared across all 3 pixel-locked stages).
-      const camK = easeOutCubic(range(p, 0, 0.96));
+      const camK = easeOutCubic(range(p, 0.10, 0.96));
       const scale = lerp(1.0, 1.11, camK);
       const yVh = lerp(1.0, -2.2, camK);
       if (cameraRef.current) {
@@ -130,8 +137,8 @@ export function HeroStage() {
       }
 
       // 2) Live Left-to-Right Brass Scanline Wipes:
-      //    Sweep 1 (p = 0.14 → 0.50): Terreno & Blueprint → Estrutura em Concreto
-      //    Sweep 2 (p = 0.52 → 0.88): Estrutura em Concreto → Obra Pronta Iluminada
+      //    Sweep 1 (p = 0.34 → 0.60): Terreno & Blueprint → Estrutura em Concreto
+      //    Sweep 2 (p = 0.64 → 0.90): Estrutura em Concreto → Obra Pronta Iluminada
       const wipe1 = smoothstep(range(p, 0.34, 0.60));
       const wipe2 = smoothstep(range(p, 0.64, 0.90));
 
@@ -158,17 +165,26 @@ export function HeroStage() {
         scan2Ref.current.style.left = `${(wipe2 * 100).toFixed(2)}%`;
       }
 
-      // 3) Main Hero Copy + Engineer Portrait Card (100% crisp at y=0, lifts out smoothly as Sweep 1 starts)
-      const copyOut = easeOutCubic(range(p, 0.04, 0.14));
+      // 3) Full-bleed Monumental Eduardo Seibel Cover (100% opaque at y=0, parts smoothly to reveal Phase 01)
+      const copyOut = easeOutCubic(range(p, 0.04, 0.15));
+      if (coverBgRef.current) {
+        coverBgRef.current.style.opacity = String(1 - copyOut);
+        coverBgRef.current.style.transform = `scale(${lerp(1.0, 1.045, copyOut).toFixed(4)})`;
+      }
       if (copyRef.current) {
         copyRef.current.style.opacity = String(1 - copyOut);
         copyRef.current.style.transform = `translate3d(0, ${(-copyOut * 6.5).toFixed(2)}vh, 0)`;
         copyRef.current.style.pointerEvents = copyOut > 0.6 ? 'none' : 'auto';
       }
 
-      // Protective reading scrim softens once headline lifts, while keeping the finished house 100% visible through unpin (NO blank dark curtain!)
+      // Keep subtle reading scrim behind the 3 architectural phases once the cover clears
       if (scrimRef.current) {
-        scrimRef.current.style.opacity = String(lerp(1, 0.34, copyOut));
+        scrimRef.current.style.opacity = String(lerp(0.15, 0.34, copyOut));
+      }
+
+      // Show right-side vertical stage arc only after the full-bleed Eduardo cover clears into Phase 01
+      if (arcWrapRef.current) {
+        arcWrapRef.current.style.opacity = String(easeOutCubic(range(p, 0.11, 0.18)));
       }
 
       // 3b) Stage 01 Narrative Card (Terreno & Projeto) — dwells on the blueprint before Sweep 1
@@ -214,7 +230,7 @@ export function HeroStage() {
         hudRef.current.style.opacity = '1';
       }
 
-      const arcK = range(p, 0, 0.88);
+      const arcK = range(p, 0.12, 0.90);
       if (arcTrackRef.current) {
         arcTrackRef.current.style.strokeDashoffset = String(1 - arcK);
         if (arcDotRef.current) {
@@ -404,108 +420,81 @@ export function HeroStage() {
           }}
         />
 
-        {/* Editorial Hero Cover — Strong protagonism for Seibel Engenharia & Eng. Eduardo Seibel at y=0 */}
+        {/* Full-bleed Monumental Eduardo Seibel Cover Layer (hides Phase 01 blueprint at y=0, parts cleanly on scroll) */}
+        <div
+          ref={coverBgRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[15] bg-void will-change-[opacity,transform]"
+        >
+          <picture className="absolute inset-0 block size-full">
+            <source media="(max-width: 767px)" srcSet="./media/eduardo-hero-full-mobile.webp" />
+            <img
+              src="./media/eduardo-hero-full.webp"
+              alt=""
+              className="size-full object-cover object-top md:object-right"
+              decoding="async"
+              fetchPriority="high"
+            />
+          </picture>
+          {/* Soft editorial reading vignette on desktop left and mobile bottom so typography pops effortlessly */}
+          <div
+            className="absolute inset-0 hidden md:block"
+            style={{
+              background:
+                'linear-gradient(95deg, rgba(7,16,26,0.96) 0%, rgba(7,16,26,0.82) 34%, rgba(7,16,26,0.18) 58%, rgba(7,16,26,0.0) 80%), linear-gradient(180deg, rgba(7,16,26,0.55) 0%, transparent 18%, transparent 80%, rgba(7,16,26,0.85) 100%)',
+            }}
+          />
+          <div
+            className="absolute inset-0 md:hidden"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(7,16,26,0.62) 0%, rgba(7,16,26,0.0) 16%, rgba(7,16,26,0.08) 44%, rgba(7,16,26,0.88) 62%, rgba(7,16,26,0.98) 100%)',
+            }}
+          />
+        </div>
+
+        {/* Editorial Hero Cover Copy — Left-anchored on desktop, bottom-anchored on mobile over Eduardo's full-bleed portrait */}
         <div
           ref={copyRef}
-          className="relative z-20 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-5 pt-16 pb-14 sm:px-8 md:px-[5vw] lg:pt-20 lg:pr-[245px] lg:pb-16 xl:pr-[290px]"
+          className="relative z-20 mx-auto flex h-full max-w-[1440px] flex-col justify-end px-5 pt-20 pb-14 sm:px-8 md:justify-center md:px-[5vw] md:pt-20 md:pb-16"
         >
-          <div className="grid items-center gap-4 sm:gap-6 lg:grid-cols-12 lg:gap-9">
-            {/* Left column: Prominent Seibel Engenharia identity, headline & CTAs */}
-            <div className="lg:col-span-6">
-              {/* Desktop prominent logo badge (mobile header already displays the full logo right above) */}
-              <div className="hidden items-center gap-3 rounded-[10px] border border-brass/35 bg-void/78 px-3.5 py-2.5 backdrop-blur-md lg:inline-flex">
-                <img
-                  src="./media/logo-seibel-horizontal.webp"
-                  alt="Seibel Engenharia — Projetos e Consultoria"
-                  width={960}
-                  height={254}
-                  decoding="async"
-                  fetchPriority="high"
-                  className="h-8 w-auto object-contain xl:h-9"
-                />
-                <span aria-hidden="true" className="h-6 w-px bg-white/15" />
-                <span className="font-mono text-[0.625rem] tracking-[0.16em] text-brass uppercase">
-                  {professional.crea}
-                </span>
-              </div>
-
-              {/* Compact mobile CREA eyebrow */}
-              <p className="inline-flex items-center gap-2 rounded-[4px] border border-brass/35 bg-void/75 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.15em] text-brass uppercase backdrop-blur-sm lg:hidden">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
-                {professional.crea} · {professional.city}
-              </p>
-
-              <h1 className="mt-3 font-display text-[clamp(1.65rem,4.1vw,3.95rem)] leading-[1.03] tracking-[-0.02em] text-white [text-shadow:0_8px_36px_rgb(7_16_26/0.85)] lg:mt-5">
-                {hero.titleBefore}
-                <em className="font-serif text-[1.18em] font-medium tracking-normal text-brass italic">
-                  {hero.titleSerif}
-                </em>
-                {hero.titleAfter}
-              </h1>
-
-              <p className="mt-2.5 max-w-xl text-[0.875rem] leading-[1.55] text-regolith/90 sm:text-[0.95rem] lg:mt-4 lg:text-lead">
-                {hero.subtitle}
-              </p>
-
-              <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:gap-3 lg:mt-6">
-                <a
-                  href={hero.primaryCta.href}
-                  onClick={handleAnchor}
-                  className="inline-flex items-center gap-2 rounded-full bg-brass px-4 py-2.5 font-mono text-[0.625rem] tracking-[0.14em] font-medium text-void uppercase transition-colors duration-200 hover:bg-white sm:px-6 sm:py-3.5 sm:text-label"
-                >
-                  {hero.primaryCta.label}
-                  <span aria-hidden="true">↓</span>
-                </a>
-                <a
-                  href={hero.secondaryCta.href}
-                  onClick={handleAnchor}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-void/65 px-4 py-2.5 font-mono text-[0.625rem] tracking-[0.14em] text-white uppercase backdrop-blur-sm transition-colors duration-200 hover:border-brass hover:text-brass sm:px-6 sm:py-3.5 sm:text-label"
-                >
-                  {hero.secondaryCta.label}
-                  <span aria-hidden="true">→</span>
-                </a>
-              </div>
+          <div className="max-w-xl lg:max-w-[36rem]">
+            {/* Prominent engineer identity + CREA eyebrow */}
+            <div className="inline-flex items-center gap-2 rounded-[8px] border border-brass/35 bg-void/75 px-3 py-1.5 backdrop-blur-md">
+              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brass" />
+              <span className="font-mono text-[0.575rem] tracking-[0.12em] text-brass uppercase sm:text-[0.6875rem] sm:tracking-[0.15em]">
+                Eng. Civil {professional.fullName} · {professional.crea}
+              </span>
             </div>
 
-            {/* Right column: Commanding Editorial Portrait Card of Eng. Civil Eduardo Seibel */}
-            <div className="lg:col-span-6">
-              <a
-                href="#sobre"
-                onClick={handleAnchor}
-                className="group block overflow-hidden rounded-[18px] border border-brass/35 bg-void/82 p-2 shadow-[0_32px_90px_-28px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors duration-300 hover:border-brass/70 sm:rounded-[20px] sm:p-3"
-              >
-                <div className="relative aspect-[16/9] overflow-hidden rounded-[11px] bg-void-2 lg:aspect-[1196/736] lg:rounded-[13px]">
-                  <img
-                    src="./media/eduardo-seibel-sobre.webp"
-                    alt="Engenheiro Civil Eduardo Seibel analisando planta técnica da Seibel Engenharia"
-                    width={1196}
-                    height={736}
-                    decoding="async"
-                    fetchPriority="high"
-                    className="size-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="brackets pointer-events-none absolute inset-2.5 text-brass/45"
-                  />
-                  <span className="absolute top-2.5 left-2.5 rounded-[4px] border border-brass/40 bg-void/80 px-2 py-0.5 font-mono text-[0.56rem] tracking-[0.15em] text-brass uppercase backdrop-blur-sm sm:top-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-[0.6rem]">
-                    Responsável Técnico
-                  </span>
-                </div>
+            <h1 className="mt-3.5 font-display text-[clamp(1.75rem,4.4vw,4.25rem)] leading-[1.03] tracking-[-0.02em] text-white [text-shadow:0_8px_36px_rgb(7_16_26/0.9)] md:mt-5">
+              {hero.titleBefore}
+              <em className="font-serif text-[1.18em] font-medium tracking-normal text-brass italic">
+                {hero.titleSerif}
+              </em>
+              {hero.titleAfter}
+            </h1>
 
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-white/10 bg-void-2/85 px-3 py-2 sm:mt-2.5 sm:px-4 sm:py-3">
-                  <div>
-                    <p className="font-display text-[0.875rem] tracking-[0.05em] text-white sm:text-[1rem]">
-                      Eng. Civil {professional.fullName}
-                    </p>
-                    <p className="mt-0.5 font-mono text-[0.58rem] tracking-[0.13em] text-brass uppercase sm:text-[0.625rem]">
-                      {professional.brandName} · {professional.crea}
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-void/70 px-2.5 py-1 font-mono text-[0.56rem] tracking-[0.13em] text-regolith uppercase transition-colors group-hover:border-brass group-hover:text-brass sm:px-3 sm:py-1.5 sm:text-[0.6rem]">
-                    Perfil →
-                  </span>
-                </div>
+            <p className="mt-3 max-w-lg text-[0.875rem] leading-[1.58] text-regolith/90 sm:text-[0.95rem] md:mt-4 md:text-lead">
+              {hero.subtitle}
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3 md:mt-7">
+              <a
+                href={hero.primaryCta.href}
+                onClick={handleAnchor}
+                className="inline-flex items-center gap-2 rounded-full bg-brass px-5 py-3 font-mono text-[0.625rem] tracking-[0.14em] font-medium text-void uppercase transition-colors duration-200 hover:bg-white sm:px-6 sm:py-3.5 sm:text-label"
+              >
+                {hero.primaryCta.label}
+                <span aria-hidden="true">↓</span>
+              </a>
+              <a
+                href={hero.secondaryCta.href}
+                onClick={handleAnchor}
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-void/65 px-5 py-3 font-mono text-[0.625rem] tracking-[0.14em] text-white uppercase backdrop-blur-sm transition-colors duration-200 hover:border-brass hover:text-brass sm:px-6 sm:py-3.5 sm:text-label"
+              >
+                {hero.secondaryCta.label}
+                <span aria-hidden="true">→</span>
               </a>
             </div>
           </div>
@@ -602,19 +591,20 @@ export function HeroStage() {
         <div
           ref={hudRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-3 z-10 sm:inset-5 md:inset-6"
+          className="pointer-events-none absolute inset-3 z-[18] sm:inset-5 md:inset-6"
         >
           {/* Drafting corner brackets */}
           <div className="brackets absolute inset-0 text-regolith/25" />
 
-          {/* Right-edge protective scrim for vertical stage arc legibility */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-y-6 -right-6 hidden w-[28vw] max-w-[380px] bg-gradient-to-l from-void/85 via-void/45 to-transparent lg:block"
-          />
+          {/* Right-side vertical brass arc preview (fades in once cover parts into Phase 01) */}
+          <div ref={arcWrapRef} style={{opacity: 0}}>
+            {/* Right-edge protective scrim for vertical stage arc legibility */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-y-6 -right-6 hidden w-[28vw] max-w-[380px] bg-gradient-to-l from-void/85 via-void/45 to-transparent lg:block"
+            />
 
-          {/* Right-side vertical brass arc preview (01 TERRENO -> 02 ESTRUTURA -> 03 OBRA PRONTA) */}
-          <div className="absolute top-1/2 right-4 hidden -translate-y-1/2 items-center gap-4 lg:flex xl:right-8">
+            <div className="absolute top-1/2 right-4 hidden -translate-y-1/2 items-center gap-4 lg:flex xl:right-8">
             <div className="flex flex-col justify-between gap-16 py-3 text-right">
               {hero.stagesPreview.map((stage, i) => (
                 <div
@@ -669,6 +659,7 @@ export function HeroStage() {
                 strokeWidth="1.5"
               />
             </svg>
+          </div>
           </div>
 
           {/* Bottom architectural telemetry bar */}
