@@ -18,7 +18,6 @@ export interface ProfessionalInfo {
   crea: string;
   city: string;
   regionCoverage: string;
-  coordinates: string;
   address: string;
   addressPlaceholder: boolean;
   email: string;
@@ -43,7 +42,6 @@ export const professional: ProfessionalInfo = {
   city: 'Nova Venécia - ES',
   regionCoverage:
     'Presencial em Nova Venécia - ES e região · Projetos e consultoria online para todo o ES e Brasil',
-  coordinates: '18° 43\' 07" S · 40° 24\' 01" W',
   // Usuário informou: Av. Vitória, Sala xxx - 2º Andar - Centro, Nova Venécia - ES, 29830-000 — completar número da sala quando confirmado.
   address: 'Av. Vitória, 2º Andar — Centro, Nova Venécia - ES, 29830-000',
   addressPlaceholder: false,
@@ -97,7 +95,7 @@ export const hero = {
     href: '#orcamento',
   },
   kicker: 'Projetos e Consultoria · Engenharia Civil',
-  site: 'Nova Venécia - ES · 18° 43\' 07" S · 40° 24\' 01" W',
+  site: 'Nova Venécia - ES · Projetos e Consultoria',
   veilPrompt: 'Role para construir do terreno à obra pronta',
   telemetry: [
     {label: 'Registro', value: 'CREA-ES 053434/D'},

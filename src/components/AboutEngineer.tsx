@@ -56,9 +56,8 @@ export function AboutEngineer() {
                   {professional.city}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-2 font-mono text-[0.625rem] tracking-[0.1em] text-dust uppercase">
+              <div className="border-t border-white/8 pt-2 font-mono text-[0.625rem] tracking-[0.1em] text-dust uppercase">
                 <span>{professional.address}</span>
-                <span className="text-dust/75">{professional.coordinates}</span>
               </div>
             </div>
           </div>
