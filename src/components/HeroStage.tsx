@@ -51,6 +51,7 @@ export function HeroStage() {
   const card1Ref = useRef<HTMLDivElement>(null);
   const card2Ref = useRef<HTMLDivElement>(null);
   const card3Ref = useRef<HTMLDivElement>(null);
+  const card1BarRef = useRef<HTMLSpanElement>(null);
   const card2BarRef = useRef<HTMLSpanElement>(null);
   const card3BarRef = useRef<HTMLSpanElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
@@ -171,6 +172,7 @@ export function HeroStage() {
       }
 
       // 3b) Stage 01 Narrative Card (Terreno & Projeto) — dwells on the blueprint before Sweep 1
+      const phase1Progress = smoothstep(range(p, 0.12, 0.34));
       const c1In = easeOutCubic(range(p, 0.12, 0.18));
       const c1Out = easeOutCubic(range(p, 0.32, 0.37));
       const c1Alpha = clamp(c1In * (1 - c1Out));
@@ -178,6 +180,9 @@ export function HeroStage() {
         card1Ref.current.style.opacity = String(c1Alpha);
         card1Ref.current.style.transform = `translate3d(0, ${(lerp(20, 0, c1In) - c1Out * 16).toFixed(1)}px, 0)`;
         card1Ref.current.style.pointerEvents = c1Alpha > 0.5 ? 'auto' : 'none';
+      }
+      if (card1BarRef.current) {
+        card1BarRef.current.style.transform = `scaleX(${phase1Progress.toFixed(4)})`;
       }
 
       // 4) Stage 02 Narrative Card (Estrutura & Obra) — active during Sweep 1
@@ -509,7 +514,7 @@ export function HeroStage() {
         {/* Phase 01 Floating Editorial Card — Terreno & Projeto */}
         <div
           ref={card1Ref}
-          className="pointer-events-none absolute inset-x-4 bottom-16 z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
+          className="pointer-events-none absolute inset-x-4 bottom-[4.5rem] z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
           style={{opacity: 0}}
         >
           <div className="rounded-[16px] border border-brass/30 bg-void/82 p-5 backdrop-blur-md sm:p-6">
@@ -522,13 +527,20 @@ export function HeroStage() {
             <p className="mt-2.5 text-[0.875rem] leading-relaxed text-regolith/80">
               {stage1.body}
             </p>
+            <div className="mt-4 h-[2px] w-full overflow-hidden rounded-full bg-white/10">
+              <span
+                ref={card1BarRef}
+                className="block h-full w-full origin-left bg-brass"
+                style={{transform: 'scaleX(0)'}}
+              />
+            </div>
           </div>
         </div>
 
         {/* Phase 02 Floating Editorial Card — Estrutura & Obra */}
         <div
           ref={card2Ref}
-          className="pointer-events-none absolute inset-x-4 bottom-16 z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
+          className="pointer-events-none absolute inset-x-4 bottom-[4.5rem] z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
           style={{opacity: 0}}
         >
           <div className="rounded-[16px] border border-brass/30 bg-void/82 p-5 backdrop-blur-md sm:p-6">
@@ -554,7 +566,7 @@ export function HeroStage() {
         {/* Phase 03 Floating Editorial Card — Obra Pronta */}
         <div
           ref={card3Ref}
-          className="pointer-events-none absolute inset-x-4 bottom-16 z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
+          className="pointer-events-none absolute inset-x-4 bottom-[4.5rem] z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
           style={{opacity: 0}}
         >
           <div className="rounded-[16px] border border-brass/45 bg-void/84 p-5 backdrop-blur-md sm:p-6">
@@ -660,9 +672,10 @@ export function HeroStage() {
           </div>
 
           {/* Bottom architectural telemetry bar */}
-          <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-4 font-mono text-[0.625rem] tracking-[0.14em] text-regolith/75 uppercase sm:inset-x-4 sm:bottom-4 md:text-[0.6875rem]">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-              <span>{hero.site}</span>
+          <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 font-mono text-[0.625rem] tracking-[0.12em] text-regolith/75 uppercase sm:inset-x-4 sm:bottom-4 sm:tracking-[0.14em] md:text-[0.6875rem]">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
+              <span className="truncate sm:hidden">{professional.city}</span>
+              <span className="hidden sm:inline">{hero.site}</span>
               <span className="hidden text-brass/90 sm:inline">
                 Cota{' '}
                 <span ref={elevRef} className="tabular-nums text-white">
@@ -677,11 +690,11 @@ export function HeroStage() {
               </span>
             </div>
 
-            <div className="flex items-center gap-3 text-right">
-              <span ref={phaseLabelRef} className="hidden text-brass sm:inline">
+            <div className="flex shrink-0 items-center gap-2.5 text-right sm:gap-3">
+              <span ref={phaseLabelRef} className="whitespace-nowrap text-brass">
                 01 · TERRENO
               </span>
-              <span className="inline-flex items-center gap-1.5 text-regolith/85">
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-regolith/85">
                 <span className="hidden md:inline">{hero.veilPrompt}</span>
                 <span className="md:hidden">Role</span>
                 <span className="inline-block animate-bounce text-brass motion-reduce:animate-none">
