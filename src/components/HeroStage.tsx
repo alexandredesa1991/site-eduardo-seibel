@@ -5,7 +5,7 @@ import {clamp, smoothstep, easeOutCubic, lerp, pinProgress, range} from '../lib/
 import {onFrame, scrollToHash} from '../lib/scroll';
 
 /**
- * Architectural Construction Reveal Stage (310svh).
+ * Architectural Construction Reveal Stage (400svh).
  *
  * Three pixel-locked visual states of the exact same residence share one camera transform
  * inside a single rAF loop (zero mid-scroll React state):
@@ -25,7 +25,7 @@ import {onFrame, scrollToHash} from '../lib/scroll';
  *                    Smooth fade into solid #07101A void directly into the ProjectsReel.
  */
 
-const STAGE_VH = 310;
+const STAGE_VH = 400;
 
 const FIT = 'absolute inset-0 size-full object-cover object-[62%_52%] md:object-center';
 
@@ -48,6 +48,7 @@ export function HeroStage() {
   const dustRef = useRef<HTMLCanvasElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
+  const card1Ref = useRef<HTMLDivElement>(null);
   const card2Ref = useRef<HTMLDivElement>(null);
   const card3Ref = useRef<HTMLDivElement>(null);
   const card2BarRef = useRef<HTMLSpanElement>(null);
@@ -113,6 +114,7 @@ export function HeroStage() {
           copyRef.current.style.transform = 'none';
           copyRef.current.style.pointerEvents = 'auto';
         }
+        if (card1Ref.current) card1Ref.current.style.opacity = '0';
         if (card2Ref.current) card2Ref.current.style.opacity = '0';
         if (card3Ref.current) card3Ref.current.style.opacity = '0';
         return;
@@ -129,8 +131,8 @@ export function HeroStage() {
       // 2) Live Left-to-Right Brass Scanline Wipes:
       //    Sweep 1 (p = 0.14 → 0.50): Terreno & Blueprint → Estrutura em Concreto
       //    Sweep 2 (p = 0.52 → 0.88): Estrutura em Concreto → Obra Pronta Iluminada
-      const wipe1 = smoothstep(range(p, 0.14, 0.50));
-      const wipe2 = smoothstep(range(p, 0.52, 0.88));
+      const wipe1 = smoothstep(range(p, 0.34, 0.60));
+      const wipe2 = smoothstep(range(p, 0.64, 0.90));
 
       if (stage2LayerRef.current) {
         stage2LayerRef.current.style.clipPath = `inset(0 ${((1 - wipe1) * 100).toFixed(2)}% 0 0)`;
@@ -142,7 +144,7 @@ export function HeroStage() {
       // Luminous brass scanline 1 (visible only while actively sweeping across the building; fades before right edge)
       if (scan1Ref.current) {
         const vis1 =
-          range(p, 0.14, 0.18) * (1 - range(p, 0.42, 0.47));
+          range(p, 0.34, 0.37) * (1 - range(p, 0.55, 0.59));
         scan1Ref.current.style.opacity = String(clamp(vis1));
         scan1Ref.current.style.left = `${(wipe1 * 100).toFixed(2)}%`;
       }
@@ -150,13 +152,13 @@ export function HeroStage() {
       // Luminous brass scanline 2 (visible only while actively illuminating the finished house; fades before right edge)
       if (scan2Ref.current) {
         const vis2 =
-          range(p, 0.52, 0.56) * (1 - range(p, 0.80, 0.85));
+          range(p, 0.64, 0.67) * (1 - range(p, 0.85, 0.89));
         scan2Ref.current.style.opacity = String(clamp(vis2));
         scan2Ref.current.style.left = `${(wipe2 * 100).toFixed(2)}%`;
       }
 
       // 3) Main Hero Copy + Engineer Portrait Card (100% crisp at y=0, lifts out smoothly as Sweep 1 starts)
-      const copyOut = easeOutCubic(range(p, 0.06, 0.22));
+      const copyOut = easeOutCubic(range(p, 0.04, 0.14));
       if (copyRef.current) {
         copyRef.current.style.opacity = String(1 - copyOut);
         copyRef.current.style.transform = `translate3d(0, ${(-copyOut * 6.5).toFixed(2)}vh, 0)`;
@@ -168,9 +170,19 @@ export function HeroStage() {
         scrimRef.current.style.opacity = String(lerp(1, 0.34, copyOut));
       }
 
+      // 3b) Stage 01 Narrative Card (Terreno & Projeto) — dwells on the blueprint before Sweep 1
+      const c1In = easeOutCubic(range(p, 0.12, 0.18));
+      const c1Out = easeOutCubic(range(p, 0.32, 0.37));
+      const c1Alpha = clamp(c1In * (1 - c1Out));
+      if (card1Ref.current) {
+        card1Ref.current.style.opacity = String(c1Alpha);
+        card1Ref.current.style.transform = `translate3d(0, ${(lerp(20, 0, c1In) - c1Out * 16).toFixed(1)}px, 0)`;
+        card1Ref.current.style.pointerEvents = c1Alpha > 0.5 ? 'auto' : 'none';
+      }
+
       // 4) Stage 02 Narrative Card (Estrutura & Obra) — active during Sweep 1
-      const c2In = easeOutCubic(range(p, 0.18, 0.27));
-      const c2Out = easeOutCubic(range(p, 0.48, 0.55));
+      const c2In = easeOutCubic(range(p, 0.38, 0.45));
+      const c2Out = easeOutCubic(range(p, 0.60, 0.65));
       const c2Alpha = clamp(c2In * (1 - c2Out));
       if (card2Ref.current) {
         card2Ref.current.style.opacity = String(c2Alpha);
@@ -182,7 +194,7 @@ export function HeroStage() {
       }
 
       // 5) Stage 03 Narrative Card (Obra Pronta) — holds cleanly all the way to natural unpin into ProjectsReel
-      const c3In = easeOutCubic(range(p, 0.55, 0.64));
+      const c3In = easeOutCubic(range(p, 0.66, 0.74));
       if (card3Ref.current) {
         card3Ref.current.style.opacity = String(c3In);
         card3Ref.current.style.transform = `translate3d(0, ${lerp(20, 0, c3In).toFixed(1)}px, 0)`;
@@ -216,7 +228,7 @@ export function HeroStage() {
         pctRef.current.textContent = `${Math.round(arcK * 100)}%`;
       }
 
-      const stageIdx = p < 0.22 ? 0 : p < 0.54 ? 1 : 2;
+      const stageIdx = p < 0.36 ? 0 : p < 0.64 ? 1 : 2;
       if (stageIdx !== activeStageIndex) {
         activeStageIndex = stageIdx;
         const activeStage = hero.stagesPreview[stageIdx];
@@ -273,6 +285,7 @@ export function HeroStage() {
     });
   }, []);
 
+  const stage1 = hero.stagesPreview[0];
   const stage2 = hero.stagesPreview[1];
   const stage3 = hero.stagesPreview[2];
 
@@ -490,6 +503,25 @@ export function HeroStage() {
                 </div>
               </a>
             </div>
+          </div>
+        </div>
+
+        {/* Phase 01 Floating Editorial Card — Terreno & Projeto */}
+        <div
+          ref={card1Ref}
+          className="pointer-events-none absolute inset-x-4 bottom-16 z-20 max-w-md sm:inset-x-8 md:left-[5vw] md:bottom-20"
+          style={{opacity: 0}}
+        >
+          <div className="rounded-[16px] border border-brass/30 bg-void/82 p-5 backdrop-blur-md sm:p-6">
+            <p className="font-mono text-[0.625rem] tracking-[0.18em] text-brass uppercase">
+              {stage1.badge}
+            </p>
+            <h2 className="mt-2 font-display text-[1.125rem] leading-snug text-white sm:text-[1.35rem]">
+              {stage1.title}
+            </h2>
+            <p className="mt-2.5 text-[0.875rem] leading-relaxed text-regolith/80">
+              {stage1.body}
+            </p>
           </div>
         </div>
 

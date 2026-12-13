@@ -4,7 +4,7 @@ import {clamp, easeOutCubic, pinProgress, range} from '../lib/math';
 import {onFrame} from '../lib/scroll';
 
 /**
- * Architectural 4-Leg Trajectory Drawn on Scroll (520svh mobile · 380svh desktop).
+ * Architectural 4-Leg Trajectory Drawn on Scroll (380svh).
  *
  * Four structural engineering milestones ink themselves sequentially in brushed brass
  * (#C9A35B) as the visitor scrolls, with a luminous reticle node riding along
@@ -12,10 +12,8 @@ import {onFrame} from '../lib/scroll';
  * active phase panel updating cleanly without mid-scroll React re-renders.
  */
 
-// Section height: 520svh on mobile (more scroll per phase), 380svh on desktop.
-// Start drawing a bit later so Fase 01 has a real dwell once the section pins —
-// on mobile, touch momentum used to skip past it straight into Fase 02.
-const WINDOW: [number, number] = [0.22, 0.95];
+const SECTION_VH = 380;
+const WINDOW: [number, number] = [0.06, 0.92];
 
 interface LegGeometry {
   d: string;
@@ -147,7 +145,8 @@ export function JourneyTrajectory() {
       ref={rootRef}
       id="etapas"
       aria-labelledby="etapas-title"
-      className="relative h-[520svh] border-t border-white/10 bg-void md:h-[380svh]"
+      className="relative border-t border-white/10 bg-void"
+      style={{height: `${SECTION_VH}svh`}}
     >
       <div className="blueprint-grid sticky top-0 flex h-screen-s flex-col justify-between overflow-hidden px-4 pt-20 pb-6 sm:px-6 md:px-[5vw] md:pt-24 md:pb-10">
         {/* Soft vignette to focus attention on the drafted brass trajectory */}
