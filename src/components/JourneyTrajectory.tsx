@@ -13,7 +13,9 @@ import {onFrame} from '../lib/scroll';
  */
 
 const SECTION_VH = 380;
-const WINDOW: [number, number] = [0.06, 0.92];
+// Start drawing a bit later so Fase 01 has a real dwell once the section pins —
+// on mobile, touch momentum used to skip past it straight into Fase 02.
+const WINDOW: [number, number] = [0.16, 0.94];
 
 interface LegGeometry {
   d: string;
