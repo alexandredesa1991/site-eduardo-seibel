@@ -386,81 +386,110 @@ export function HeroStage() {
           }}
         />
 
-        {/* Editorial Hero Copy — Immediately visible & interactive at y=0 (Fase 01) */}
+        {/* Editorial Hero Cover — Strong protagonism for Seibel Engenharia & Eng. Eduardo Seibel at y=0 */}
         <div
           ref={copyRef}
-          className="relative z-20 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-5 pt-16 pb-20 sm:px-8 md:px-[5vw] lg:pr-[24vw]"
+          className="relative z-20 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-5 pt-16 pb-14 sm:px-8 md:px-[5vw] lg:pt-20 lg:pr-[245px] lg:pb-16 xl:pr-[290px]"
         >
-          <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2.5 rounded-[4px] border border-brass/35 bg-void/75 px-3 py-1.5 font-mono text-[0.6875rem] tracking-[0.16em] text-brass uppercase backdrop-blur-sm">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
-              {hero.eyebrow}
-            </p>
-
-            <h1 className="mt-6 font-display text-hero text-white [text-shadow:0_8px_36px_rgb(7_16_26/0.8)]">
-              {hero.titleBefore}
-              <em className="font-serif text-[1.18em] font-medium tracking-normal text-brass italic">
-                {hero.titleSerif}
-              </em>
-              {hero.titleAfter}
-            </h1>
-
-            <p className="mt-5 max-w-xl text-lead text-regolith/90">
-              {hero.subtitle}
-            </p>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
-              <a
-                href={hero.primaryCta.href}
-                onClick={handleAnchor}
-                className="inline-flex items-center gap-2.5 rounded-full bg-brass px-6 py-3.5 font-mono text-label font-medium text-void uppercase transition-colors duration-200 hover:bg-white"
-              >
-                {hero.primaryCta.label}
-                <span aria-hidden="true">↓</span>
-              </a>
-              <a
-                href={hero.secondaryCta.href}
-                onClick={handleAnchor}
-                className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-void/60 px-6 py-3.5 font-mono text-label text-white uppercase backdrop-blur-sm transition-colors duration-200 hover:border-brass hover:text-brass"
-              >
-                {hero.secondaryCta.label}
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-
-            {/* Executive Engineer Signature Card — real portrait of Eng. Eduardo Seibel visible at y=0 */}
-            <a
-              href="#sobre"
-              onClick={handleAnchor}
-              className="group mt-7 inline-flex items-center gap-3.5 rounded-[14px] border border-white/14 bg-void/78 p-2 pr-5 backdrop-blur-md transition-colors duration-200 hover:border-brass/60 sm:mt-8 sm:gap-4 sm:p-2.5 sm:pr-6"
-            >
-              <div className="relative size-14 shrink-0 overflow-hidden rounded-[10px] border border-brass/35 bg-void-2 sm:size-[4.5rem]">
+          <div className="grid items-center gap-4 sm:gap-6 lg:grid-cols-12 lg:gap-9">
+            {/* Left column: Prominent Seibel Engenharia identity, headline & CTAs */}
+            <div className="lg:col-span-6">
+              {/* Desktop prominent logo badge (mobile header already displays the full logo right above) */}
+              <div className="hidden items-center gap-3 rounded-[10px] border border-brass/35 bg-void/78 px-3.5 py-2.5 backdrop-blur-md lg:inline-flex">
                 <img
-                  src="./media/eduardo-hero-portrait.webp"
-                  alt="Engenheiro Civil Eduardo Seibel"
-                  width={410}
-                  height={430}
+                  src="./media/logo-seibel-horizontal.webp"
+                  alt="Seibel Engenharia — Projetos e Consultoria"
+                  width={960}
+                  height={254}
                   decoding="async"
                   fetchPriority="high"
-                  className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                  className="h-8 w-auto object-contain xl:h-9"
                 />
+                <span aria-hidden="true" className="h-6 w-px bg-white/15" />
+                <span className="font-mono text-[0.625rem] tracking-[0.16em] text-brass uppercase">
+                  {professional.crea}
+                </span>
               </div>
-              <div className="min-w-0">
-                <p className="font-mono text-[0.58rem] tracking-[0.12em] text-brass uppercase sm:text-[0.625rem] sm:tracking-[0.16em]">
-                  {professional.crea} · Eng. Civil
-                </p>
-                <p className="mt-0.5 font-display text-[0.875rem] tracking-[0.05em] text-white sm:text-[0.95rem]">
-                  {professional.fullName}
-                </p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[0.58rem] tracking-[0.1em] text-dust uppercase sm:text-[0.625rem] sm:tracking-[0.12em]">
-                  <span className="whitespace-nowrap">{professional.city}</span>
-                  <span aria-hidden="true" className="text-white/25">·</span>
-                  <span className="whitespace-nowrap text-regolith/80 transition-colors group-hover:text-brass">
-                    Conhecer perfil →
+
+              {/* Compact mobile CREA eyebrow */}
+              <p className="inline-flex items-center gap-2 rounded-[4px] border border-brass/35 bg-void/75 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.15em] text-brass uppercase backdrop-blur-sm lg:hidden">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
+                {professional.crea} · {professional.city}
+              </p>
+
+              <h1 className="mt-3 font-display text-[clamp(1.65rem,4.1vw,3.95rem)] leading-[1.03] tracking-[-0.02em] text-white [text-shadow:0_8px_36px_rgb(7_16_26/0.85)] lg:mt-5">
+                {hero.titleBefore}
+                <em className="font-serif text-[1.18em] font-medium tracking-normal text-brass italic">
+                  {hero.titleSerif}
+                </em>
+                {hero.titleAfter}
+              </h1>
+
+              <p className="mt-2.5 max-w-xl text-[0.875rem] leading-[1.55] text-regolith/90 sm:text-[0.95rem] lg:mt-4 lg:text-lead">
+                {hero.subtitle}
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:gap-3 lg:mt-6">
+                <a
+                  href={hero.primaryCta.href}
+                  onClick={handleAnchor}
+                  className="inline-flex items-center gap-2 rounded-full bg-brass px-4 py-2.5 font-mono text-[0.625rem] tracking-[0.14em] font-medium text-void uppercase transition-colors duration-200 hover:bg-white sm:px-6 sm:py-3.5 sm:text-label"
+                >
+                  {hero.primaryCta.label}
+                  <span aria-hidden="true">↓</span>
+                </a>
+                <a
+                  href={hero.secondaryCta.href}
+                  onClick={handleAnchor}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-void/65 px-4 py-2.5 font-mono text-[0.625rem] tracking-[0.14em] text-white uppercase backdrop-blur-sm transition-colors duration-200 hover:border-brass hover:text-brass sm:px-6 sm:py-3.5 sm:text-label"
+                >
+                  {hero.secondaryCta.label}
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Right column: Commanding Editorial Portrait Card of Eng. Civil Eduardo Seibel */}
+            <div className="lg:col-span-6">
+              <a
+                href="#sobre"
+                onClick={handleAnchor}
+                className="group block overflow-hidden rounded-[18px] border border-brass/35 bg-void/82 p-2 shadow-[0_32px_90px_-28px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors duration-300 hover:border-brass/70 sm:rounded-[20px] sm:p-3"
+              >
+                <div className="relative aspect-[16/9] overflow-hidden rounded-[11px] bg-void-2 lg:aspect-[1196/736] lg:rounded-[13px]">
+                  <img
+                    src="./media/eduardo-seibel-sobre.webp"
+                    alt="Engenheiro Civil Eduardo Seibel analisando planta técnica da Seibel Engenharia"
+                    width={1196}
+                    height={736}
+                    decoding="async"
+                    fetchPriority="high"
+                    className="size-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="brackets pointer-events-none absolute inset-2.5 text-brass/45"
+                  />
+                  <span className="absolute top-2.5 left-2.5 rounded-[4px] border border-brass/40 bg-void/80 px-2 py-0.5 font-mono text-[0.56rem] tracking-[0.15em] text-brass uppercase backdrop-blur-sm sm:top-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-[0.6rem]">
+                    Responsável Técnico
                   </span>
-                </p>
-              </div>
-            </a>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-white/10 bg-void-2/85 px-3 py-2 sm:mt-2.5 sm:px-4 sm:py-3">
+                  <div>
+                    <p className="font-display text-[0.875rem] tracking-[0.05em] text-white sm:text-[1rem]">
+                      Eng. Civil {professional.fullName}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[0.58rem] tracking-[0.13em] text-brass uppercase sm:text-[0.625rem]">
+                      {professional.brandName} · {professional.crea}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-void/70 px-2.5 py-1 font-mono text-[0.56rem] tracking-[0.13em] text-regolith uppercase transition-colors group-hover:border-brass group-hover:text-brass sm:px-3 sm:py-1.5 sm:text-[0.6rem]">
+                    Perfil →
+                  </span>
+                </div>
+              </a>
+            </div>
           </div>
         </div>
 

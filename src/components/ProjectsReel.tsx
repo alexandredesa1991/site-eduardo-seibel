@@ -41,7 +41,11 @@ export function ProjectsReel() {
       track.style.transform = `translate3d(${-k * travel}px, 0, 0)`;
 
       const vpRect = viewport.getBoundingClientRect();
-      const focusX = vw >= 768 ? vpRect.left + vpRect.width * 0.38 : vw * 0.46;
+      // Sweep focal axis smoothly from left card (01) to right card (05) so the last card lands crisp without blank trailing space.
+      const focusX =
+        vw >= 768
+          ? vpRect.left + vpRect.width * (0.24 + k * 0.56)
+          : vw * (0.42 + k * 0.16);
       let nearest = 0;
       let best = Infinity;
 
@@ -49,13 +53,13 @@ export function ProjectsReel() {
         if (!card) return;
         const r = card.getBoundingClientRect();
         const off = (r.left + r.width / 2 - focusX) / Math.max(1, vpRect.width);
-        const a = clamp(Math.abs(off) * 1.35);
-        card.style.opacity = String(1 - a * 0.48);
-        card.style.transform = `scale(${1 - a * 0.055})`;
+        const a = clamp(Math.abs(off) * 1.25);
+        card.style.opacity = String(1 - a * 0.42);
+        card.style.transform = `scale(${1 - a * 0.045})`;
 
         const img = imgRefs.current[i];
         if (img) {
-          img.style.transform = `translate3d(${off * -44}px, 0, 0) scale(1.14)`;
+          img.style.transform = `translate3d(${off * -38}px, 0, 0) scale(1.12)`;
         }
 
         if (Math.abs(off) < best) {
@@ -160,7 +164,7 @@ export function ProjectsReel() {
           />
           <ol
             ref={trackRef}
-            className="flex w-max gap-5 pr-[14vw] pl-4 will-change-transform sm:pl-6 md:gap-7 md:pr-[24vw] md:pl-8"
+            className="flex w-max gap-5 pr-4 pl-4 will-change-transform sm:pr-6 sm:pl-6 md:gap-7 md:pr-[5vw] md:pl-8"
           >
             {reelItems.map((entry, i) => (
               <li
